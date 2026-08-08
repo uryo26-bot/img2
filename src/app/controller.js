@@ -13,7 +13,8 @@ import { applyAppState } from "./state.js";
 export function createAppController(refs) {
   let objectUrl = null;
   let lastDetections = [];
-  let selectedObjectId = null;
+  // 現在選択中の検出枠。objects[].selectionId を保持する（種類 ID ではない）
+  let selectedSelectionId = null;
   let resizeListener = null;
 
   const setState = (state, options = {}) => applyAppState(state, refs, options);
@@ -44,13 +45,13 @@ export function createAppController(refs) {
       imgEl: refs.previewImg,
       listEl: refs.resultsList,
       objects: lastDetections,
-      selectedId: selectedObjectId,
+      selectedSelectionId,
       onSelect: handleObjectSelect,
     });
   }
 
-  function handleObjectSelect(id) {
-    selectedObjectId = id;
+  function handleObjectSelect(selectionId) {
+    selectedSelectionId = selectionId;
     redrawResults();
   }
 
@@ -85,7 +86,7 @@ export function createAppController(refs) {
     refs.resultsSection.style.display = "none";
     refs.resultsList.innerHTML = "";
     lastDetections = [];
-    selectedObjectId = null;
+    selectedSelectionId = null;
     clearOverlay();
 
     try {
@@ -129,7 +130,7 @@ export function createAppController(refs) {
         return;
       }
 
-      selectedObjectId = null;
+      selectedSelectionId = null;
 
       afterLayout(() => {
         renderResults({
@@ -138,7 +139,7 @@ export function createAppController(refs) {
           imgEl: refs.previewImg,
           listEl: refs.resultsList,
           objects,
-          selectedId: selectedObjectId,
+          selectedSelectionId,
           onSelect: handleObjectSelect,
         });
         attachResizeRedraw();
@@ -165,7 +166,7 @@ export function createAppController(refs) {
     refs.previewInner.style.aspectRatio = "4 / 3";
     refs.resultsList.innerHTML = "";
     lastDetections = [];
-    selectedObjectId = null;
+    selectedSelectionId = null;
     clearOverlay();
     detachResizeRedraw();
     refs.errorAlert.style.display = "none";

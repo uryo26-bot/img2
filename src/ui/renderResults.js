@@ -7,8 +7,8 @@ function formatScore(score) {
 
 /**
  * @param {object} params
- * @param {string|null} [params.selectedId]
- * @param {(id: string|null) => void} [params.onSelect]
+ * @param {string|null} [params.selectedSelectionId] 現在選択中の selectionId（UI 用）
+ * @param {(selectionId: string|null) => void} [params.onSelect]
  */
 export function renderResults({
   canvas,
@@ -16,10 +16,16 @@ export function renderResults({
   imgEl,
   listEl,
   objects,
-  selectedId = null,
+  selectedSelectionId = null,
   onSelect,
 }) {
-  renderBoundingBoxes({ canvas, containerEl, imgEl, objects, selectedId });
+  renderBoundingBoxes({
+    canvas,
+    containerEl,
+    imgEl,
+    objects,
+    selectedSelectionId,
+  });
 
   listEl.innerHTML = "";
 
@@ -30,7 +36,8 @@ export function renderResults({
   sorted.forEach((obj) => {
     const colorIndex = objects.indexOf(obj);
     const label = obj.labelJa || obj.labelEn;
-    const isActive = selectedId === obj.id;
+    // selectionId は枠・一覧の選択照合用。物体の種類を表す値ではない。
+    const isActive = selectedSelectionId === obj.selectionId;
 
     const btn = document.createElement("button");
     btn.type = "button";
@@ -52,7 +59,7 @@ export function renderResults({
     btn.appendChild(scoreSpan);
 
     btn.addEventListener("click", () => {
-      onSelect?.(isActive ? null : obj.id);
+      onSelect?.(isActive ? null : obj.selectionId);
     });
 
     listEl.appendChild(btn);

@@ -3,11 +3,16 @@ import { resolveLabelJa } from "../labels/labelResolver.js";
 import { imageElementToBase64 } from "../../lib/image/imageToBase64.js";
 import { filterDetections } from "../../lib/detection/detectionFilter.js";
 
-function createId() {
+/**
+ * 画面上で「どの検出枠／一覧項目を選んだか」を区別するための一時 ID を作る。
+ * 物体の種類（例: smartphone）や資源辞書のキーではない。
+ * 分析のたびに新しく生成され、永続保存も想定しない。
+ */
+function createSelectionId() {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
     return crypto.randomUUID();
   }
-  return `id_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+  return `selection_${Date.now()}_${Math.random().toString(16).slice(2)}`;
 }
 
 function normalizedVerticesToBbox(vertices, imageWidth, imageHeight) {
@@ -66,7 +71,7 @@ export class CloudVisionDetector {
 
   /**
    * @param {HTMLImageElement} imageElement
-   * @returns {Promise<Array<{id:string,labelEn:string,labelJa:string|null,score:number,bbox:[number,number,number,number]}>>}
+   * @returns {Promise<Array<{selectionId:string,labelEn:string,labelJa:string|null,score:number,bbox:[number,number,number,number]}>>}
    */
   async detect(imageElement) {
     if (!this._ready) {
@@ -111,7 +116,8 @@ export class CloudVisionDetector {
       const bbox = normalizedVerticesToBbox(vertices, width, height);
 
       return {
-        id: createId(),
+        // selectionId: UI の選択・枠ハイライト用（種類 ID / 辞書キーではない）
+        selectionId: createSelectionId(),
         labelEn,
         labelJa: resolveLabelJa(labelEn),
         score: item.score ?? 0,

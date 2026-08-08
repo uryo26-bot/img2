@@ -33,10 +33,16 @@ function formatScore(score) {
  * @param {HTMLCanvasElement} params.canvas
  * @param {HTMLElement} params.containerEl
  * @param {HTMLImageElement} params.imgEl
- * @param {Array<{id:string,labelEn:string,labelJa:string|null,score:number,bbox:[number,number,number,number]}>} params.objects
- * @param {string|null} [params.selectedId]
+ * @param {Array<{selectionId:string,labelEn:string,labelJa:string|null,score:number,bbox:[number,number,number,number]}>} params.objects
+ * @param {string|null} [params.selectedSelectionId] 現在選択中の selectionId（UI 用）
  */
-export function renderBoundingBoxes({ canvas, containerEl, imgEl, objects, selectedId = null }) {
+export function renderBoundingBoxes({
+  canvas,
+  containerEl,
+  imgEl,
+  objects,
+  selectedSelectionId = null,
+}) {
   if (!canvas || !containerEl || !imgEl) return;
 
   const ctx = canvas.getContext("2d");
@@ -63,8 +69,10 @@ export function renderBoundingBoxes({ canvas, containerEl, imgEl, objects, selec
     const obj = objects[i];
     const [x, y, w, h] = obj.bbox;
 
-    const isSelected = selectedId != null && obj.id === selectedId;
-    const isDimmed = selectedId != null && !isSelected;
+    // selectionId は UI 選択用。同じ種類の物体でも枠ごとに異なる。
+    const isSelected =
+      selectedSelectionId != null && obj.selectionId === selectedSelectionId;
+    const isDimmed = selectedSelectionId != null && !isSelected;
 
     const color = getColorForIndex(i);
     const { r, g, b } = hexToRgb(color);
