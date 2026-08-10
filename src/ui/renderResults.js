@@ -1,3 +1,4 @@
+import { resolveDisplayLabel } from "../core/labels/objectIdResolver.js";
 import { getColorForIndex, renderBoundingBoxes } from "./renderBoundingBoxes.js";
 
 function formatScore(score) {
@@ -35,7 +36,8 @@ export function renderResults({
 
   sorted.forEach((obj) => {
     const colorIndex = objects.indexOf(obj);
-    const label = obj.labelJa || obj.labelEn;
+    // objectId がある場合は種類カタログの正規表示名を使う
+    const label = resolveDisplayLabel(obj);
     // selectionId は枠・一覧の選択照合用。物体の種類を表す値ではない。
     const isActive = selectedSelectionId === obj.selectionId;
 
