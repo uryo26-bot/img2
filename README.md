@@ -38,13 +38,7 @@ npm install
 
 ### 3. API キーの設定
 
-`.env.example` をコピーして `.env` を作成し、API キーを設定します。
-
-```bash
-cp .env.example .env
-```
-
-`.env` の例:
+プロジェクト直下に `.env` を作成し、API キーを設定します（`.env` は `.gitignore` 済みです）。
 
 ```env
 GOOGLE_CLOUD_VISION_API_KEY=your_api_key_here
@@ -87,10 +81,11 @@ npm run preview
 
 ```
 img2obj/
-  .env.example
+  .gitignore
   index.html
   package.json
-  vite.config.js
+  package-lock.json
+  vite.config.js                # Vite 設定（Vision API プロキシ含む）
   README.md
   src/
     main.js                     # エントリーポイント
@@ -104,33 +99,35 @@ img2obj/
     ui/                         # 見た目・描画
       layout.js                 # DOM 構築とイベント登録
       dom.js                    # DOM 操作ヘルパー
-      renderBoundingBoxes.js
-      renderResults.js
+      renderBoundingBoxes.js    # バウンディングボックス描画
+      renderResults.js          # 検出結果一覧の描画
     core/                       # ドメインの中核
       config/
-        api.js
+        api.js                  # Vision API エンドポイント定義
       detectors/
         detectorProvider.js     # 画像認識の差し替えポイント
-        cloudVisionDetector.js
+        cloudVisionDetector.js  # Cloud Vision による検出
       labels/
         objectTypes.js          # 種類 ID（objectId）と正規表示名
         labelEnToObjectId.js    # labelEn → objectId の 1 対 1 辞書
         objectIdResolver.js     # objectId / 表示名の解決
-        objectLabelsJa.js
-        visionLabelsJa.js
-        excludedLabels.js
-        labelResolver.js
+        visionLabelsJa.js       # Vision ラベルの日本語フォールバック
+        objectLabelsJa.js       # COCO 系ラベルの日本語フォールバック
+        excludedLabels.js       # 除外ラベル（例: person）
+        labelResolver.js        # labelEn → 日本語名の解決
       pipeline/
         createPipelineData.js   # Object → Source → News 用データ形式
     lib/                        # 再利用可能なユーティリティ
       upload/
-        fileValidation.js
+        fileValidation.js       # アップロード画像の検証
       image/
-        imageUtils.js
-        imageToBase64.js
+        imageUtils.js           # 画像読み込み・レイアウト補助
+        imageToBase64.js        # 画像の Base64 変換
       detection/
-        detectionFilter.js
+        detectionFilter.js      # 除外ラベル・低スコアのフィルタ
 ```
+
+ローカル専用の `.env`（API キー）はリポジトリに含めません。
 
 ### フォルダの役割
 
@@ -138,7 +135,7 @@ img2obj/
 |---|---|
 | `app/` | 画面の流れ・状態管理 |
 | `ui/` | DOM と Canvas 描画 |
-| `core/` | 画像認識・ラベル・将来パイプライン |
+| `core/` | 画像認識・objectId / ラベル・将来パイプライン |
 | `lib/` | 汎用的な補助機能 |
 | `styles/` | CSS |
 
@@ -167,7 +164,7 @@ img2obj/
 
 `selectionId` は画面操作のための識別子です。物体の種類を表す値ではなく、資源辞書などの検索キーでもありません。同じ種類の物体が画像内に複数あっても、枠ごとに異なる `selectionId` が付きます。
 
-`objectId` は種類を表す安定した ID です。`visionLabelsJa.js` にある Cloud Vision ラベルはすべて `labelEn → objectId` 辞書に対応済みです（別名は同じ `objectId` に集約）。UI の表示名は `objectId` カタログの正規名を優先します。
+`objectId` は種類を表す安定した ID で、サイト内表記と内部の物体データの親になります。`visionLabelsJa.js` にある Cloud Vision ラベルはすべて `labelEn → objectId` 辞書に対応済みです（別名は同じ `objectId` に集約）。UI の表示名は `objectId` カタログの正規名を優先し、未登録時のみ従来の日本語辞書へフォールバックします。
 
 将来的なパイプライン拡張を見据え、データは次の形式で扱える設計です。
 
@@ -179,7 +176,7 @@ img2obj/
 }
 ```
 
-現時点では `objects` のみを利用しています。
+現時点では `objects` のみを利用しています（`createPipelineData` の戻り値は未使用）。
 
 ## 対応画像形式
 
