@@ -1,3 +1,4 @@
+import { resolveDisplayLabel } from "../core/labels/objectIdResolver.js";
 import { getContainedImageMetrics } from "../lib/image/imageUtils.js";
 
 const palette = [
@@ -33,7 +34,7 @@ function formatScore(score) {
  * @param {HTMLCanvasElement} params.canvas
  * @param {HTMLElement} params.containerEl
  * @param {HTMLImageElement} params.imgEl
- * @param {Array<{selectionId:string,labelEn:string,labelJa:string|null,score:number,bbox:[number,number,number,number]}>} params.objects
+ * @param {Array<{selectionId:string,objectId?:string|null,labelEn:string,labelJa:string|null,score:number,bbox:[number,number,number,number]}>} params.objects
  * @param {string|null} [params.selectedSelectionId] 現在選択中の selectionId（UI 用）
  */
 export function renderBoundingBoxes({
@@ -87,7 +88,8 @@ export function renderBoundingBoxes({
     ctx.strokeStyle = isDimmed ? `rgba(${r}, ${g}, ${b}, 0.35)` : color;
     ctx.strokeRect(x1, y1, bw, bh);
 
-    const label = obj.labelJa || obj.labelEn;
+    // objectId がある場合は種類カタログの正規表示名を使う
+    const label = resolveDisplayLabel(obj);
     const labelText = `${label} ${formatScore(obj.score)}`;
 
     ctx.font =

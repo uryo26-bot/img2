@@ -113,6 +113,9 @@ img2obj/
         detectorProvider.js     # 画像認識の差し替えポイント
         cloudVisionDetector.js
       labels/
+        objectTypes.js          # 種類 ID（objectId）と正規表示名
+        labelEnToObjectId.js    # labelEn → objectId の 1 対 1 辞書
+        objectIdResolver.js     # objectId / 表示名の解決
         objectLabelsJa.js
         visionLabelsJa.js
         excludedLabels.js
@@ -144,23 +147,27 @@ img2obj/
 1. ユーザーが画像を選択する
 2. 画像を Base64 に変換する
 3. Vite プロキシ経由で Google Cloud Vision API（`OBJECT_LOCALIZATION`）を呼び出す
-4. 英語ラベルを `core/labels/labelResolver.js` で日本語に変換する
-5. `lib/detection/detectionFilter.js` でフィルタリングする
-6. Canvas 上にバウンディングボックスを描画し、一覧を表示する
+4. `labelEn` を `core/labels/labelEnToObjectId.js` で種類 ID（`objectId`）に正規化する
+5. `objectId` があれば `objectTypes.js` の正規表示名を使い、なければ従来の日本語辞書へフォールバックする
+6. `lib/detection/detectionFilter.js` でフィルタリングする
+7. Canvas 上にバウンディングボックスを描画し、一覧を表示する
 
 検出結果は以下の形式でアプリ内で統一しています。
 
 ```js
 {
   selectionId: "一意なID", // UI の選択・枠ハイライト用（分析ごとに変わる一時 ID）
-  labelEn: "Keyboard",
-  labelJa: "キーボード",
+  objectId: "smartphone",  // 種類 ID。未登録ラベルは null
+  labelEn: "Mobile phone",
+  labelJa: "スマートフォン",
   score: 0.963,
   bbox: [x, y, width, height]
 }
 ```
 
-`selectionId` は画面操作のための識別子です。物体の種類を表す値ではなく、資源辞書などの検索キーでもありません。同じ種類の物体が画像内に複数あっても、枠ごとに異なる `selectionId` が付きます。将来の種類 ID（例: `smartphone`）を足す場合は、別フィールドとして追加する想定です。
+`selectionId` は画面操作のための識別子です。物体の種類を表す値ではなく、資源辞書などの検索キーでもありません。同じ種類の物体が画像内に複数あっても、枠ごとに異なる `selectionId` が付きます。
+
+`objectId` は種類を表す安定した ID です。`visionLabelsJa.js` にある Cloud Vision ラベルはすべて `labelEn → objectId` 辞書に対応済みです（別名は同じ `objectId` に集約）。UI の表示名は `objectId` カタログの正規名を優先します。
 
 将来的なパイプライン拡張を見据え、データは次の形式で扱える設計です。
 

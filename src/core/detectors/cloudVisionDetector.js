@@ -1,5 +1,6 @@
 import { VISION_API_ENDPOINT } from "../config/api.js";
 import { resolveLabelJa } from "../labels/labelResolver.js";
+import { resolveObjectId, resolveObjectLabelJa } from "../labels/objectIdResolver.js";
 import { imageElementToBase64 } from "../../lib/image/imageToBase64.js";
 import { filterDetections } from "../../lib/detection/detectionFilter.js";
 
@@ -71,7 +72,7 @@ export class CloudVisionDetector {
 
   /**
    * @param {HTMLImageElement} imageElement
-   * @returns {Promise<Array<{selectionId:string,labelEn:string,labelJa:string|null,score:number,bbox:[number,number,number,number]}>>}
+   * @returns {Promise<Array<{selectionId:string,objectId:string|null,labelEn:string,labelJa:string|null,score:number,bbox:[number,number,number,number]}>>}
    */
   async detect(imageElement) {
     if (!this._ready) {
@@ -114,12 +115,17 @@ export class CloudVisionDetector {
       const labelEn = item.name || "unknown";
       const vertices = item.boundingPoly?.normalizedVertices ?? [];
       const bbox = normalizedVerticesToBbox(vertices, width, height);
+      // objectId: 種類 ID（資源辞書キー候補）。selectionId とは別。
+      const objectId = resolveObjectId(labelEn);
+      // 表示名は objectId カタログを優先し、未登録時のみ従来の日本語辞書へフォールバック
+      const labelJa = resolveObjectLabelJa(objectId) ?? resolveLabelJa(labelEn);
 
       return {
         // selectionId: UI の選択・枠ハイライト用（種類 ID / 辞書キーではない）
         selectionId: createSelectionId(),
+        objectId,
         labelEn,
-        labelJa: resolveLabelJa(labelEn),
+        labelJa,
         score: item.score ?? 0,
         bbox,
       };
