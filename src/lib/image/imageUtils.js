@@ -1,3 +1,4 @@
+//画像が正常に読み込まれたかを確認する関数
 export async function ensureImageLoaded(imgEl) {
   if (!imgEl) throw new Error("画像要素が存在しません");
   if (imgEl.complete && imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) return;

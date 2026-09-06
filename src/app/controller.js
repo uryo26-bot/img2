@@ -66,20 +66,23 @@ export function createAppController(refs) {
     resizeListener = null;
   }
 
+
+
+  //画像ファイルを選択するための関数
   async function handleSelectedFile(file) {
-    const { ok, error } = validateImageFile(file);
+    const { ok, error } = validateImageFile(file); // 正常に動作してくれる画像ファイルかをチェックする
     if (!ok) {
       setState(AppState.ERROR, { text: error });
       return;
     }
 
     if (!file) return;
-    cleanupObjectUrl();
+    cleanupObjectUrl(); 
 
     refs.errorAlert.style.display = "none";
     refs.errorAlert.textContent = "";
-
-    objectUrl = URL.createObjectURL(file);
+    
+    objectUrl = URL.createObjectURL(file); // ブラウザ内の一時URLを作る(サーバーには送信しない)
     refs.previewImg.alt = file.name || "アップロード画像";
     refs.previewImg.src = objectUrl;
 
@@ -90,8 +93,8 @@ export function createAppController(refs) {
     clearOverlay();
 
     try {
-      await ensureImageLoaded(refs.previewImg);
-      refs.previewAspect.innerHTML = "";
+      await ensureImageLoaded(refs.previewImg); // 画像が正常に読み込まれたかを確認する関数のチェック完了を待つ
+      refs.previewAspect.innerHTML = ""; // プレビューのアスペクト比を設定する
       refs.previewInner.style.aspectRatio = `${refs.previewImg.naturalWidth} / ${refs.previewImg.naturalHeight}`;
     } catch (e) {
       console.error(e);
@@ -99,7 +102,7 @@ export function createAppController(refs) {
       return;
     }
 
-    setState(AppState.IMAGE_SELECTED);
+    setState(AppState.IMAGE_SELECTED); // 状態をIMAGE_SELECTEDにし,分析を開始するボタンを有効化
   }
 
   async function analyzeImage() {
