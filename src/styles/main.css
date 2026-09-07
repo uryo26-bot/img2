@@ -349,6 +349,97 @@ footer {
   color: var(--muted);
 }
 
+/* 選択中の物体の資源パネル（案B）。未選択時は hidden。 */
+.resourcePanel {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(15, 23, 42, 0.025);
+}
+
+.resourcePanel[hidden] {
+  display: none;
+}
+
+.resourcePanelTitle {
+  font-weight: 800;
+  font-size: 14px;
+  margin: 0 0 8px;
+  color: var(--text);
+}
+
+.resourcePanelBody {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.resourceGroupLabel {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.resourceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.resourceItem {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.resourceName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resourceMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.resourceRisk {
+  font-weight: 700;
+}
+
+.resourceRisk-high {
+  color: #b45309;
+}
+
+.resourceRisk-medium {
+  color: #a16207;
+}
+
+.resourceRisk-low {
+  color: var(--muted);
+}
+
+.resourcePanelNote {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
 .footer {
   padding: 22px 0 30px;
   color: var(--muted);

@@ -1,5 +1,11 @@
 import { resolveDisplayLabel } from "../core/labels/objectIdResolver.js";
 import { getColorForIndex, renderBoundingBoxes } from "./renderBoundingBoxes.js";
+import { renderResourcePanel } from "./renderResourcePanel.js";
+
+/**
+ * 認識結果の一覧と枠、および選択中物体の資源パネルを描画する。
+ * 資源は案Bどおり一覧には出さず、選択時だけ panelEl に出す。
+ */
 
 function formatScore(score) {
   const pct = Math.max(0, Math.min(100, score * 100));
@@ -10,12 +16,14 @@ function formatScore(score) {
  * @param {object} params
  * @param {string|null} [params.selectedSelectionId] 現在選択中の selectionId（UI 用）
  * @param {(selectionId: string|null) => void} [params.onSelect]
+ * @param {HTMLElement} [params.panelEl] 選択中物体の資源パネル
  */
 export function renderResults({
   canvas,
   containerEl,
   imgEl,
   listEl,
+  panelEl,
   objects,
   selectedSelectionId = null,
   onSelect,
@@ -30,7 +38,10 @@ export function renderResults({
 
   listEl.innerHTML = "";
 
-  if (!objects || objects.length === 0) return;
+  if (!objects || objects.length === 0) {
+    renderResourcePanel({ panelEl, selectedObject: null });
+    return;
+  }
 
   const sorted = [...objects].sort((a, b) => b.score - a.score);
 
@@ -66,4 +77,12 @@ export function renderResults({
 
     listEl.appendChild(btn);
   });
+
+  // 資源パネルは「今選んでいる1件」だけを対象にする（案B）。
+  // 同じ objectId が複数枠あっても、枠の選択（selectionId）に追従する。
+  const selectedObject =
+    selectedSelectionId == null
+      ? null
+      : objects.find((obj) => obj.selectionId === selectedSelectionId) ?? null;
+  renderResourcePanel({ panelEl, selectedObject });
 }

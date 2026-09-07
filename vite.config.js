@@ -4,6 +4,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const apiKey = env.GOOGLE_CLOUD_VISION_API_KEY;
 
+  // 画像認識API(Cloud Vision API)のエンドポイントにリクエストを送信するためのプロキシ設定
   const visionProxy = {
     "/api/vision": {
       target: "https://vision.googleapis.com",
