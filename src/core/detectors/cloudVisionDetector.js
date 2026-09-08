@@ -16,6 +16,7 @@ function createSelectionId() {
   return `selection_${Date.now()}_${Math.random().toString(16).slice(2)}`;
 }
 
+// 検出枠の座標を正規化された頂点から画像の幅と高さに合わせて計算する
 function normalizedVerticesToBbox(vertices, imageWidth, imageHeight) {
   const xs = vertices.map((v) => v.x ?? 0);
   const ys = vertices.map((v) => v.y ?? 0);
@@ -33,6 +34,7 @@ function normalizedVerticesToBbox(vertices, imageWidth, imageHeight) {
   ];
 }
 
+// 画像認識APIのエラーを分類する
 function parseVisionError(data, status) {
   const message = data?.error?.message || "";
   const reason = data?.error?.details?.find((d) => d.reason)?.reason || "";
@@ -45,11 +47,18 @@ function parseVisionError(data, status) {
     return "Cloud Vision API へのアクセスがブロックされています。Vision API の有効化と API キーの制限設定を確認してください。";
   }
 
+  // Google は「キーが無い」と「キーはあるが無効」をどちらも 400 で返し、
+  // メッセージに API key と書くため、以前は両方を「未設定」と誤訳していました。
+  const lower = message.toLowerCase();
+  if (reason === "API_KEY_INVALID" || lower.includes("api key not found") || lower.includes("api key not valid")) {
+    return "Google Cloud Vision API キーが無効か、削除されています。.env のキーを Google Cloud Console の認証情報と照合し、必要なら新しいキーを発行してください。";
+  }
+
   if (status === 403) {
     return "Google Cloud Vision API キーが無効です。.env のキーと Google Cloud Console の設定を確認してください。";
   }
 
-  if (status === 400 && message.includes("API key")) {
+  if (status === 400 && (lower.includes("missing") || lower.includes("api key not provided")) && lower.includes("api key")) {
     return "Google Cloud Vision API キーが設定されていません。.env を作成し、開発サーバーを再起動してください。";
   }
 
@@ -60,6 +69,7 @@ function parseVisionError(data, status) {
   return "画像認識APIでエラーが発生しました。";
 }
 
+// 画像認識APIを使用して物体を検出する
 export class CloudVisionDetector {
   constructor() {
     this._ready = false;
@@ -120,6 +130,13 @@ export class CloudVisionDetector {
       // 表示名は objectId カタログを優先し、未登録時のみ従来の日本語辞書へフォールバック
       const labelJa = resolveObjectLabelJa(objectId) ?? resolveLabelJa(labelEn);
 
+      // 核になる変換処理（検出結果をUIで表示するためのデータ形式に変換）→この先の機能追加ではこのreturnをもとに機能を追加していく
+      //selectionId: UI の選択・枠ハイライト用（種類 ID / 辞書キーではない）
+      //objectId: 種類 ID（資源辞書キー候補）。selectionId とは別。
+      //labelEn: 英語ラベル
+      //labelJa: 日本語ラベル
+      //score: スコア
+      //bbox: 検出枠の座標
       return {
         // selectionId: UI の選択・枠ハイライト用（種類 ID / 辞書キーではない）
         selectionId: createSelectionId(),

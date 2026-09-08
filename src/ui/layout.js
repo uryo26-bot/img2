@@ -131,8 +131,17 @@ export function createAppLayout(rootEl) {
   resultsList.setAttribute("role", "group");
   resultsList.setAttribute("aria-label", "認識結果一覧");
 
+  // 案B: 資源は一覧には並べず、物体を選んだときだけこのパネルに出す。
+  // 未選択時は hidden。中身の組み立ては renderResourcePanel.js が担当する。
+  const resourcePanel = document.createElement("aside");
+  resourcePanel.className = "resourcePanel";
+  resourcePanel.id = "resourcePanel";
+  resourcePanel.hidden = true;
+  resourcePanel.setAttribute("aria-live", "polite");
+
   resultsSection.appendChild(resultsTitle);
   resultsSection.appendChild(resultsList);
+  resultsSection.appendChild(resourcePanel);
   previewCard.appendChild(resultsSection);
 
   const statusWrap = document.createElement("section");
@@ -169,6 +178,7 @@ export function createAppLayout(rootEl) {
     bboxCanvas,
     resultsSection,
     resultsList,
+    resourcePanel,
     analyzeBtn,
     changeBtn,
     resetBtn,

@@ -1,5 +1,6 @@
 /**
- * HTMLImageElement を Base64 文字列（data URL の payload 部分）に変換する。
+ * HTMLImageElement を Base64 文字列（data URL の payload 部分）に変換する
+ * 画像のサイズを取得し、canvas に描画してから data URL に変換する
  */
 export async function imageElementToBase64(imageElement) {
   const width = imageElement.naturalWidth || imageElement.width;

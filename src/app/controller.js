@@ -44,6 +44,7 @@ export function createAppController(refs) {
       containerEl: refs.previewInner,
       imgEl: refs.previewImg,
       listEl: refs.resultsList,
+      panelEl: refs.resourcePanel,
       objects: lastDetections,
       selectedSelectionId,
       onSelect: handleObjectSelect,
@@ -85,6 +86,10 @@ export function createAppController(refs) {
 
     refs.resultsSection.style.display = "none";
     refs.resultsList.innerHTML = "";
+    if (refs.resourcePanel) {
+      refs.resourcePanel.innerHTML = "";
+      refs.resourcePanel.hidden = true;
+    }
     lastDetections = [];
     selectedSelectionId = null;
     clearOverlay();
@@ -122,6 +127,10 @@ export function createAppController(refs) {
 
       if (!objects || objects.length === 0) {
         refs.resultsList.innerHTML = "";
+        if (refs.resourcePanel) {
+          refs.resourcePanel.innerHTML = "";
+          refs.resourcePanel.hidden = true;
+        }
         clearOverlay();
         setState(AppState.DONE, {
           showResults: false,
@@ -138,6 +147,7 @@ export function createAppController(refs) {
           containerEl: refs.previewInner,
           imgEl: refs.previewImg,
           listEl: refs.resultsList,
+          panelEl: refs.resourcePanel,
           objects,
           selectedSelectionId,
           onSelect: handleObjectSelect,
@@ -165,6 +175,10 @@ export function createAppController(refs) {
     refs.previewImg.alt = "";
     refs.previewInner.style.aspectRatio = "4 / 3";
     refs.resultsList.innerHTML = "";
+    if (refs.resourcePanel) {
+      refs.resourcePanel.innerHTML = "";
+      refs.resourcePanel.hidden = true;
+    }
     lastDetections = [];
     selectedSelectionId = null;
     clearOverlay();

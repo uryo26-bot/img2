@@ -1,3 +1,4 @@
+import { objectCategories } from "./objectCategories.js";
 import { labelEnToObjectId } from "./labelEnToObjectId.js";
 import { objectTypes } from "./objectTypes.js";
 
@@ -21,6 +22,27 @@ export function resolveObjectId(labelEn) {
 export function resolveObjectLabelJa(objectId) {
   if (!objectId) return null;
   return objectTypes[objectId]?.labelJa ?? null;
+}
+
+/**
+ * objectId からカテゴリ情報を返す。未登録なら null。
+ *
+ * UI や資源リゾルバが objectCategories / objectTypes を直接 import しなくて済むようにする。
+ * category は資源の継承には使わず、フォールバック文言・グルーピング・作業順のメタデータだけです。
+ *
+ * @returns {{ categoryId: string, labelJa: string, resourceMappable: boolean }|null}
+ */
+export function resolveObjectCategory(objectId) {
+  if (!objectId) return null;
+  const categoryId = objectTypes[objectId]?.category;
+  if (!categoryId) return null;
+  const category = objectCategories[categoryId];
+  if (!category) return null;
+  return {
+    categoryId,
+    labelJa: category.labelJa,
+    resourceMappable: category.resourceMappable,
+  };
 }
 
 /**
