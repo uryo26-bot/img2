@@ -1,4 +1,12 @@
 // Google Cloud Vision Object Localization で返りうるラベルの日本語マッピング
+//
+// これは「Vision の英語ラベルをそのまま日本語に訳す」ための辞書であり、
+// プロダクト側の物体分類（objectTypes.js / labelEnToObjectId.js）とは役割が違う。
+// 表示名は objectId の正規名が優先され、ここは objectId を解決できなかったときの
+// フォールバックとしてのみ使われる。
+//
+// 例: mug は訳語としては「マグカップ」で正しいが、
+// 物体分類上は cup に統合しているため、画面には「コップ」と表示される。
 export const visionLabelsJa = {
   person: "人",
   keyboard: "キーボード",

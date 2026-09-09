@@ -42,8 +42,20 @@ export const labelEnToObjectId = {
   chair: "chair",
 
   // drinkware
+  // マグカップ系のラベルはすべて cup に寄せている。
+  // 理由: このプロダクトは物体から資源（材質）を辞書引きするが、
+  // コップかマグカップかは材質を決める手がかりにならない。
+  // 同じマグカップでもガラス・陶器・ステンレスがあり、材質は画像からは判別できない。
+  // 種類を細かく分けても資源の確定に近づかず、
+  // 「マグカップと判定されたから陶器」という根拠のない断定を生むだけになる。
+  // 材質はユーザーに選んでもらう前提とし、物体の粒度は資源辞書が区別できる単位に合わせる。
+  //
+  // 副次的な効果として、1 つのマグカップに Cup と Mug の枠が別々に付く重複が
+  // 「同じ objectId の重複」に変わり、lib/detection/dedupeDetections.js で 1 件にまとめられる。
   cup: "cup",
-  mug: "mug",
+  mug: "cup",
+  "coffee cup": "cup",
+  teacup: "cup",
   bottle: "bottle",
 
   // stationery / misc
