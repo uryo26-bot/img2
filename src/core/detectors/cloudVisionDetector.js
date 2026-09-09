@@ -3,6 +3,7 @@ import { resolveLabelJa } from "../labels/labelResolver.js";
 import { resolveObjectId, resolveObjectLabelJa } from "../labels/objectIdResolver.js";
 import { imageElementToBase64 } from "../../lib/image/imageToBase64.js";
 import { filterDetections } from "../../lib/detection/detectionFilter.js";
+import { dedupeDetections } from "../../lib/detection/dedupeDetections.js";
 
 /**
  * 画面上で「どの検出枠／一覧項目を選んだか」を区別するための一時 ID を作る。
@@ -148,6 +149,12 @@ export class CloudVisionDetector {
       };
     });
 
-    return filterDetections(objects);
+    // 後処理は 2 段階に分けている。
+    // 1. filterDetections: 1 件ずつ見て「出すか出さないか」を決める（信頼度・除外ラベル）
+    // 2. dedupeDetections: 配列全体を見比べて「同じ物体の重複枠」を 1 件にまとめる
+    // 見る単位が違う処理なので関数を分けている。
+    // 先にフィルタを通すのは、除外済みの枠を重なり計算の対象から外して比較回数を減らすため。
+    const filtered = filterDetections(objects);
+    return dedupeDetections(filtered);
   }
 }

@@ -58,8 +58,9 @@ export const objectTypes = {
   bed: { labelJa: "ベッド", labelEn: "Bed", category: "furniture" },
 
   // 日用品・文房具
+  // cup はマグカップ・ティーカップも含む。材質での区別はユーザー選択に委ねる方針のため、
+  // かつて存在した mug エントリは削除して cup に統合した（labelEnToObjectId.js のコメント参照）。
   cup: { labelJa: "コップ", labelEn: "Cup", category: "daily_goods" },
-  mug: { labelJa: "マグカップ", labelEn: "Mug", category: "daily_goods" },
   bottle: { labelJa: "ボトル", labelEn: "Bottle", category: "daily_goods" },
   book: { labelJa: "本", labelEn: "Book", category: "daily_goods" },
   pen: { labelJa: "ペン", labelEn: "Pen", category: "daily_goods" },
