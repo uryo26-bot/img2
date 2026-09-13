@@ -93,7 +93,7 @@ export const supplyRiskLabelsJa = {
 
 export const resourceTypes = {
   // ==========================================================
-  // 金属系（17）
+  // 金属系（18）
   // ==========================================================
 
   aluminum: {
@@ -183,6 +183,21 @@ export const resourceTypes = {
   zinc: {
     labelJa: "亜鉛",
     labelEn: "Zinc",
+    category: "metal",
+    supplyRisk: null,
+    riskSource: null,
+    codes: { hs: null, lme: null },
+  },
+
+  // アルカリ乾電池の正極材（二酸化マンガン）。リモコンなど乾電池で動く機器に入ります。
+  //
+  // マンガンは鉄鋼の添加元素としても大量に使われますが、そちらは iron_steel に含めて
+  // 個別には書きません。合金の成分を一つずつ書き出すと、ほとんどの金属製品で
+  // 資源が10件以上に膨れ上がり、表が読めなくなるためです。
+  // 合金は「鉄鋼」「ステンレス鋼」という単位で1つの資源として扱います。
+  manganese: {
+    labelJa: "マンガン",
+    labelEn: "Manganese",
     category: "metal",
     supplyRisk: null,
     riskSource: null,
@@ -323,6 +338,13 @@ export const resourceTypes = {
   // 岩塩・海水から得られる塩。塩化ビニル樹脂（PVC）の塩素の原料です。
   // 「樹脂なのに石油ではなく塩が原料」という点が重要なので独立した資源にしています。
   // 詳しくは下の pvc_resin のコメントを参照してください。
+  //
+  // 【この資源は組成には現れません】
+  // 塩はコップやボトルの「中に入っている材質」ではなく、PVC を作るための原料です。
+  // つまり組成（何でできているか）ではなく経路（どこから来たか）側の資源であり、
+  // 経路は img2 の対象外なので、objectToResources.js には一度も登場しません。
+  // 未使用のまま残りますが、これは書き忘れではなく構造上そうなるという意味です。
+  // 外側（経路）を実装する段階で、pvc_resin の上流として使います。
   salt: {
     labelJa: "塩（岩塩・海水塩）",
     labelEn: "Salt",
@@ -333,7 +355,7 @@ export const resourceTypes = {
   },
 
   // ==========================================================
-  // 高分子系（9）
+  // 高分子系（12）
   // ==========================================================
   //
   // 【樹脂の原料について（初学者向けの補足）】
@@ -373,6 +395,19 @@ export const resourceTypes = {
   polypropylene: {
     labelJa: "ポリプロピレン",
     labelEn: "Polypropylene",
+    category: "polymer",
+    supplyRisk: null,
+    riskSource: null,
+    codes: { hs: null, lme: null },
+  },
+
+  // 食品容器・家電の内装・梱包の発泡スチロールなど。
+  // 発泡スチロールも硬いケースも同じポリスチレンです。形態ではなく材質で持つ方針なので
+  // （設計思想1）、「発泡スチロール」という資源は作らずここに統合しています。
+  // 原料のスチレンはナフサ側に依存します。ABS樹脂の3成分のうちの1つでもあります。
+  polystyrene: {
+    labelJa: "ポリスチレン",
+    labelEn: "Polystyrene",
     category: "polymer",
     supplyRisk: null,
     riskSource: null,
@@ -426,6 +461,36 @@ export const resourceTypes = {
   polycarbonate: {
     labelJa: "ポリカーボネート",
     labelEn: "Polycarbonate",
+    category: "polymer",
+    supplyRisk: null,
+    riskSource: null,
+    codes: { hs: null, lme: null },
+  },
+
+  // 液晶テレビ・モニターのバックライト導光板（光を面全体に広げる透明な板）の標準材料です。
+  // 透明樹脂という点はポリカーボネートと似ていますが、輸出入統計では別分類
+  // （HS 3906 = アクリル重合体）なので、樹脂は種類まで下ろす方針に従って独立させています。
+  //
+  // 【注意】「アクリル繊維」はこれとは別の物質（ポリアクリロニトリル）です。
+  // セーターなどの繊維をこの ID で表さないでください。
+  pmma_resin: {
+    labelJa: "アクリル樹脂（PMMA）",
+    labelEn: "PMMA / Acrylic resin",
+    category: "polymer",
+    supplyRisk: null,
+    riskSource: null,
+    codes: { hs: null, lme: null },
+  },
+
+  // いわゆるナイロンです。歯車・結束バンド・面ファスナー・リュックや靴の生地など、
+  // 摩耗や引っ張りに強いことが求められる部位に使われます。
+  //
+  // ID を nylon ではなく polyamide にしているのは、輸出入統計の分類が
+  // HS 3908「ポリアミド」だからです。pet_resin と同じ理由で、
+  // 将来つなぐ相手（貿易統計）の呼び方に合わせています。
+  polyamide: {
+    labelJa: "ナイロン（ポリアミド）",
+    labelEn: "Polyamide / Nylon",
     category: "polymer",
     supplyRisk: null,
     riskSource: null,
