@@ -20,11 +20,13 @@ export default defineConfig(({ mode }) => {
 
   return {
     server: {
+      host: true,
       port: 5173,
       strictPort: true,
       proxy: visionProxy,
     },
     preview: {
+      host: true,
       proxy: visionProxy,
     },
   };
