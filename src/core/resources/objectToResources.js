@@ -37,16 +37,16 @@
  *
  * 【現在の進捗】
  * 最終的に20件を予定しています。
- *   実装済み: smartphone / headphones / mouse / book
+ *   実装済み: smartphone / headphones / mouse / book / scissors
  *
  * 最初の3件を選んだのは、設計が機能するかを確かめるのに都合が良いためです。
  *   smartphone … 資源数が最多で、「量は少ないがリスクが高い」資源が集中する
  *   headphones … ネオジム磁石のレアアースが主役で、上記の典型例
  *   mouse      … 最小構成。単純な物体でも無理なく書けるかの確認
- * book はコメントの型を固めるための最初の探りです。
+ * book / scissors はコメントの型を固めるための探りです。
  *
- * 【残り16件を書く順序】
- *   探り(4件)  scissors cup bottle chair
+ * 【残り15件を書く順序】
+ *   探り(3件)  cup bottle chair
  *   量産(12件) laptop tablet television monitor keyboard camera cable
  *              refrigerator microwave table remote couch
  *
@@ -250,6 +250,23 @@ export const objectToResources = {
     // 文庫や新書ではよく貼られていますが、重量は1%未満なので trace です。
     // フィルムが無い本もあるため、迷わず低い方に倒しています。
     { resourceId: "polypropylene", amount: "trace" },
+  ],
+
+  // ==========================================================
+  // はさみ
+  // ==========================================================
+  // 家庭用（事務用・キッチン用）で、刃がステンレス、柄が樹脂の構成を前提にしています。
+  // 全金属のはさみもありますが、家で手に取る多数派は樹脂の柄なので、こちらに決め打ちします。
+  //
+  // 重量の目安はおよそ 40〜80g です。
+  // 刃が重量の大半を占めるので、stainless_steel が major になります。
+  scissors: [
+    // 刃。家庭用のはさみはステンレス鋼が一般的です。
+    { resourceId: "stainless_steel", amount: "major" },
+
+    // 柄。射出成形のポリプロピレンがよく使われます。
+    // 全金属のはさみには無いため、迷わず低い方に倒しています。
+    { resourceId: "polypropylene", amount: "minor" },
   ],
 };
 
