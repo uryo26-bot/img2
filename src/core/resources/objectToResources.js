@@ -36,8 +36,9 @@
  * 空配列と同一視すると、将来「素材が確定しない物体」を追加したときに区別できなくなります。
  *
  * 【現在の進捗】
- * 最終的に20件を予定しています。
- *   実装済み: smartphone / headphones / mouse / book / scissors
+ * 家の中のモノを20件程度まで書く予定です。
+ *   実装済み(12件): smartphone / headphones / mouse / book / scissors
+ *                   tablet / monitor / television / keyboard / earphones / remote / cable
  *
  * 最初の3件を選んだのは、設計が機能するかを確かめるのに都合が良いためです。
  *   smartphone … 資源数が最多で、「量は少ないがリスクが高い」資源が集中する
@@ -45,21 +46,26 @@
  *   mouse      … 最小構成。単純な物体でも無理なく書けるかの確認
  * book / scissors はコメントの型を固めるための探りです。
  *
- * 【残り15件を書く順序】
- *   探り(3件)  cup bottle chair
- *   量産(12件) laptop tablet television monitor keyboard camera cable
- *              refrigerator microwave table remote couch
+ * 【書く順序 ― 構成が揺れないものを先に書く】
+ * 次(7件)  refrigerator microwave toaster fan sink toilet pencil
  *
- * 順序には意味があります。探りを先に置くのは、設計上の難所を最初に踏むためです。
- *   book / scissors … 個体差が無く資源も少ない。コメントの書き方を固めるのに向く
- *   cup / bottle / chair … 同じ物体でも材質が複数あり得る（陶器のコップとガラスのコップ）
- *                          という問題を最初に突きつけてくる
- * さらにこの5件で paper / stainless_steel / ceramic / wood / pet_resin など、
- * 資源マスタでまだ一度も使われていない資源が初めて登場します。
- * マスタの粒度が実用に耐えるかを、早い段階で検証できるという狙いです。
+ * ここまでに書いた電子機器7件と、この7件を合わせた14件は、同じ物体を思い浮かべても
+ * 重量の主要部分を占める資源が入れ替わりません。だから決め打ちをせずに書けます。
  *
- * 量産は同じカテゴリを続けて書く段階です。判断基準が揃い、記述を使い回せるので
- * 1件あたりの時間が下がります。
+ * 一方、次の物体は材質によって major が入れ替わります。
+ *   laptop speaker camera watch clock oven
+ *   desk table chair couch bed cup bottle pen backpack glasses shoe
+ * 例えばノートパソコンの筐体には、アルミの機種と樹脂の機種があります。
+ * どちらも重量の主要部分なので、両方を major と書くと
+ * 「major は重量の主要部分」という amount の定義そのものが壊れ、
+ * 画面には「ノートパソコンはアルミと樹脂でできている」という表が出ます。
+ * これらは構成のバリエーション（variant）を導入してから書きます。
+ * それまでは対応表に載せず、pending（準備中）のままにします。
+ *
+ * なお book（並製本と決め打ち）や scissors（樹脂の柄と決め打ち）は、
+ * 多数派が一つに定まるので決め打ちで書いています。
+ * 「材質が複数ある」ことではなく「多数派が定まらない」ことが、
+ * variant を必要とするかどうかの境目です。
  *
  * 【対象は「家の中にあるモノ」に限る】
  * 予定リストから車と自転車を外しています。理由は2つです。
@@ -267,6 +273,292 @@ export const objectToResources = {
     // 柄。射出成形のポリプロピレンがよく使われます。
     // 全金属のはさみには無いため、迷わず低い方に倒しています。
     { resourceId: "polypropylene", amount: "minor" },
+  ],
+
+  // ==========================================================
+  // タブレット
+  // ==========================================================
+  // アルミのフレームに前面ガラス、という構成が機種を問わずほぼ共通です。
+  // スマートフォンを大きくしたものと考えて差し支えありませんが、
+  // 電池が本体重量に占める割合が大きいので、電池由来の資源が1段上がります。
+  //
+  // 重量の目安は10インチ級で本体約470gです。
+  tablet: [
+    // 外装のフレームと背面。
+    { resourceId: "aluminum", amount: "major" },
+
+    // 前面のカバーガラスと、ディスプレイパネルのガラス基板。
+    { resourceId: "glass", amount: "major" },
+
+    // 内部フレーム・接着層・コネクタなど。種類が特定できないため plastic を使用。
+    { resourceId: "plastic", amount: "minor" },
+
+    // 基板の配線と、電池の集電体。
+    { resourceId: "copper", amount: "minor" },
+
+    // 電池の正極材（コバルト酸リチウム）。
+    // タブレットの電池はスマートフォンの数倍の容量があるため、
+    // 本体重量に対する比率もスマートフォンより高くなります。
+    { resourceId: "cobalt", amount: "minor" },
+
+    // 電池の負極材。コバルトと同程度の量が入っています。
+    { resourceId: "graphite", amount: "minor" },
+
+    // 電池の要ですが、重量では1%未満です。スマートフォンと同じ扱いです。
+    { resourceId: "lithium", amount: "trace" },
+
+    // タッチパネルの透明電極（ITO = 酸化インジウムスズ）。
+    { resourceId: "indium", amount: "trace" },
+
+    // 各種半導体チップの基材。
+    { resourceId: "silicon", amount: "trace" },
+
+    // 基板の接点めっき。3TG（紛争鉱物）の一つ。
+    { resourceId: "gold", amount: "trace" },
+
+    // はんだの主成分。3TG の一つ。
+    { resourceId: "tin", amount: "trace" },
+
+    // 基板の小型大容量コンデンサ。3TG の一つ。
+    { resourceId: "tantalum", amount: "trace" },
+
+    // スピーカーのネオジム磁石。
+    // スマートフォンと違い、振動モーターを持たない機種が多いので
+    // tungsten（重りの金属）は載せていません。
+    { resourceId: "rare_earth", amount: "trace" },
+  ],
+
+  // ==========================================================
+  // モニター
+  // ==========================================================
+  // 樹脂の筐体・液晶パネル・鉄のスタンドという構成が共通しています。
+  // パネルの大きさが変わっても、資源の種類と割合の順序は変わりません。
+  //
+  // 重量の目安は24インチで約4kgです。
+  monitor: [
+    // 前面のベゼルと背面カバー。この用途では ABS 樹脂が業界標準です。
+    { resourceId: "abs_resin", amount: "major" },
+
+    // 液晶パネルは2枚のガラス基板で液晶を挟んだ構造で、これが最も重い部品です。
+    { resourceId: "glass", amount: "major" },
+
+    // 内部シャーシと、スタンドの土台に入る重り。
+    // 倒れないように意図的に重くしてありますが、パネルと筐体には及びません。
+    { resourceId: "iron_steel", amount: "minor" },
+
+    // バックライトの導光板。端のLEDの光を画面全体に広げる透明な板です。
+    { resourceId: "pmma_resin", amount: "minor" },
+
+    // バックライトのフレームと放熱板。
+    { resourceId: "aluminum", amount: "minor" },
+
+    // 電源基板と制御基板の配線。
+    { resourceId: "copper", amount: "minor" },
+
+    // 液晶パネルの透明電極（ITO）。ディスプレイを持つ物体に共通の資源です。
+    { resourceId: "indium", amount: "trace" },
+
+    // 制御チップの基材。
+    { resourceId: "silicon", amount: "trace" },
+
+    // 基板とコネクタの接点めっき。
+    { resourceId: "gold", amount: "trace" },
+
+    // はんだの主成分。
+    { resourceId: "tin", amount: "trace" },
+  ],
+
+  // ==========================================================
+  // テレビ
+  // ==========================================================
+  // 中身はモニターとほぼ同じです。違いはスピーカーとチューナーが入ることだけで、
+  // どちらも重量比では小さいので、資源の並びもモニターとよく似ています。
+  // 同じ構成が2件続くのは書き漏らしではなく、実際にそうなっているという意味です。
+  //
+  // 重量の目安は50インチで約12kgです。画面が大きい分、
+  // モニターに比べて導光板と拡散板の樹脂が増えます。
+  television: [
+    // 前面のベゼルと背面カバー。
+    { resourceId: "abs_resin", amount: "major" },
+
+    // 液晶パネルのガラス基板。
+    { resourceId: "glass", amount: "major" },
+
+    // バックライトの導光板と拡散板。画面が大きいほど厚く広くなります。
+    { resourceId: "pmma_resin", amount: "minor" },
+
+    // 内部シャーシとスタンド。
+    { resourceId: "iron_steel", amount: "minor" },
+
+    // バックライトのフレームと放熱板。
+    { resourceId: "aluminum", amount: "minor" },
+
+    // 電源基板・信号基板の配線。
+    { resourceId: "copper", amount: "minor" },
+
+    // 内蔵スピーカーのネオジム磁石。モニターとの差がここに出ます。
+    { resourceId: "rare_earth", amount: "trace" },
+
+    // 液晶パネルの透明電極（ITO）。
+    { resourceId: "indium", amount: "trace" },
+
+    // 映像処理チップとチューナーの基材。
+    { resourceId: "silicon", amount: "trace" },
+
+    // 基板とコネクタの接点めっき。
+    { resourceId: "gold", amount: "trace" },
+
+    // はんだの主成分。
+    { resourceId: "tin", amount: "trace" },
+  ],
+
+  // ==========================================================
+  // キーボード
+  // ==========================================================
+  // メンブレン方式（ゴムのドームでシートを押して接点を作る方式）の
+  // 一般的な製品を前提にしています。メカニカル方式はスイッチの部品が増えますが、
+  // 重量の大半は同じく樹脂の筐体とキートップなので、資源の並びは変わりません。
+  //
+  // 重量の目安はフルサイズで約800gです。
+  keyboard: [
+    // 筐体とキートップ。この用途では ABS 樹脂が業界標準です。
+    { resourceId: "abs_resin", amount: "major" },
+
+    // 底面の補強鉄板。たわみを抑えるために入っています。
+    // 安価なモデルには入っていないこともあります。
+    { resourceId: "iron_steel", amount: "minor" },
+
+    // キーを押し戻すラバードームのシート。
+    { resourceId: "rubber", amount: "minor" },
+
+    // 接点回路を印刷したメンブレンシート。素材は PET フィルムです。
+    // 3枚重ねても薄いので、重量では1%未満です。
+    { resourceId: "pet_resin", amount: "trace" },
+
+    // ケーブルの芯線と、基板の配線。
+    { resourceId: "copper", amount: "trace" },
+
+    // ケーブルの被覆。有線モデルの場合のみ。
+    // マウスでは minor にしていますが、キーボードは本体が重いので比率が下がります。
+    { resourceId: "pvc_resin", amount: "trace" },
+
+    // 制御マイコンの基材。
+    { resourceId: "silicon", amount: "trace" },
+
+    // コネクタの接点めっき。
+    { resourceId: "gold", amount: "trace" },
+  ],
+
+  // ==========================================================
+  // イヤホン
+  // ==========================================================
+  // ヘッドホンと同じく、音を出す仕組みの中心がネオジム磁石です。
+  // ヘッドホンより本体が小さいので、磁石に含まれる鉄の比率も下がります。
+  //
+  // 【既知の課題】objectId の earphones は有線と無線の両方を指します。
+  // ヘッドホンと同じ方針で、有線を基準にしつつ無線に含まれる資源も trace で載せています。
+  //
+  // 重量の目安はケーブル込みで10〜20gです。
+  earphones: [
+    // ハウジング（本体の殻）。ヘッドホンと同じく ABS 樹脂が一般的です。
+    { resourceId: "abs_resin", amount: "major" },
+
+    // ボイスコイルとケーブルの芯線。
+    { resourceId: "copper", amount: "minor" },
+
+    // ケーブルの被覆。有線モデルの場合のみ。
+    { resourceId: "pvc_resin", amount: "minor" },
+
+    // 【この物体の要】ドライバー（発音部）のネオジム磁石。
+    // 重量比では1%未満ですが、これが無いと音が出ません。
+    { resourceId: "rare_earth", amount: "trace" },
+
+    // ネオジム磁石は重量の約7割が鉄です。
+    // ヘッドホンでは minor でしたが、イヤホンの磁石はごく小さいので trace です。
+    { resourceId: "iron_steel", amount: "trace" },
+
+    // カナル型のイヤーピース。シリコーンゴムが一般的です。
+    { resourceId: "rubber", amount: "trace" },
+
+    // 無線モデルの通信チップ。
+    { resourceId: "silicon", amount: "trace" },
+
+    // 無線モデルの内蔵電池。有線モデルには含まれません。
+    { resourceId: "lithium", amount: "trace" },
+
+    // プラグの接点めっき。
+    { resourceId: "gold", amount: "trace" },
+  ],
+
+  // ==========================================================
+  // リモコン
+  // ==========================================================
+  // 樹脂の殻・ゴムのボタン・基板・乾電池という構成です。
+  // 乾電池を含めた状態を前提にしています。電池が無いと動かない物体なので、
+  // 入っている状態が自然だと判断しました。
+  //
+  // 重量の目安は単三2本を入れて約100gです。うち電池が半分近くを占めるため、
+  // 乾電池由来の資源が3件（亜鉛・マンガン・鉄鋼）並びます。
+  remote: [
+    // 筐体。
+    { resourceId: "abs_resin", amount: "major" },
+
+    // ボタン。シリコーンゴムの一体成形が一般的です。
+    { resourceId: "rubber", amount: "minor" },
+
+    // アルカリ乾電池の負極材。
+    { resourceId: "zinc", amount: "minor" },
+
+    // アルカリ乾電池の正極材（二酸化マンガン）。
+    { resourceId: "manganese", amount: "minor" },
+
+    // 乾電池の外装缶と、電池ホルダーのばね。
+    { resourceId: "iron_steel", amount: "minor" },
+
+    // 基板の配線と、電池の集電体。
+    { resourceId: "copper", amount: "trace" },
+
+    // 乾電池の正極材に混ぜる導電助剤。
+    { resourceId: "graphite", amount: "trace" },
+
+    // 制御マイコンと赤外線LEDの基材。
+    { resourceId: "silicon", amount: "trace" },
+  ],
+
+  // ==========================================================
+  // ケーブル
+  // ==========================================================
+  // USB ケーブルや電源ケーブルのように、銅の芯線を樹脂で覆ったものを指します。
+  // 被覆は塩化ビニル樹脂（PVC）を前提にしています。
+  // TPE や布巻きの製品もありますが、多数派は PVC です。
+  //
+  // 重量の目安は1mの USB ケーブルで約50gです。
+  // 芯線と被覆で重量のほとんどを占めるため、資源が2件とも major になります。
+  cable: [
+    // 芯線。電気を通す部分そのものです。
+    { resourceId: "copper", amount: "major" },
+
+    // 被覆。塩素を含むため、樹脂の中では原料構成が特殊です
+    // （詳しくは resourceTypes.js の pvc_resin のコメントを参照）。
+    { resourceId: "pvc_resin", amount: "major" },
+
+    // コネクタのハウジング（プラグの根元の樹脂部分）。
+    { resourceId: "abs_resin", amount: "minor" },
+
+    // コネクタの金属シェル。鋼板を曲げて作ります。
+    { resourceId: "iron_steel", amount: "minor" },
+
+    // ノイズを遮るシールドのアルミ箔。
+    { resourceId: "aluminum", amount: "trace" },
+
+    // 芯線のめっきと、コネクタ内部のはんだ。3TG の一つ。
+    { resourceId: "tin", amount: "trace" },
+
+    // コネクタのシェルに施すめっき。錆と摩耗を防ぎます。
+    { resourceId: "nickel", amount: "trace" },
+
+    // 端子の接点めっき。3TG の一つ。
+    { resourceId: "gold", amount: "trace" },
   ],
 };
 

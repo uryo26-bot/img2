@@ -304,7 +304,9 @@ console.log(validateResourceData());
 
 ### 現在のカバー率
 
-対応表（`objectToResources.js`）が書かれているのは `smartphone` / `headphones` / `mouse` / `book` / `scissors` の **5 件** です。家の中のモノ 20 件程度を予定しています。`objectTypes.js` には約 50 種類あるため、多くの物体は「準備中」と表示されます。
+対応表（`objectToResources.js`）が書かれているのは **12 件** です。`smartphone` / `headphones` / `mouse` / `book` / `scissors` / `tablet` / `monitor` / `television` / `keyboard` / `earphones` / `remote` / `cable` です。家の中のモノ 20 件程度を予定しています。`objectTypes.js` には約 50 種類あるため、多くの物体は「準備中」と表示されます。
+
+書く順序は、**同じ物体を思い浮かべても重量の主要部分を占める資源が入れ替わらないもの**から先にしています。ノートパソコン（筐体がアルミか樹脂か）やコップ（陶器かガラスか）は、どちらも主要部分なので、両方を「主要」と書くと `amount` の定義が壊れます。これらは構成のバリエーションを扱う仕組みを入れてから書きます。詳しい線引きは `objectToResources.js` の冒頭コメントにあります。
 
 `supplyRisk` は現在すべて `null` で、リスクのバッジは表示されません。値は主観で決めず、EU の Critical Raw Materials や経産省の重要鉱物リストといった公的リストに載っているかを基準にします。
 
@@ -326,7 +328,7 @@ console.log(validateResourceData());
 - 信頼度 58% 未満の検出結果は誤検出対策のため除外しています（`lib/detection/detectionFilter.js`）
 - 同じ種類の枠が IoU 0.8 以上で重なっている場合、信頼度の高い 1 件だけを残します（`lib/detection/dedupeDetections.js`）
 - マグカップ・ティーカップは「コップ」に統合しています（後述）
-- 対応表（`objectToResources.js`）は 5 件のため、多くの物体は「準備中」と表示されます。対象は家の中のモノに限ります
+- 対応表（`objectToResources.js`）は 12 件のため、多くの物体は「準備中」と表示されます。対象は家の中のモノに限ります
 - 経路（採掘・製錬・輸送など）は、今の完了条件の外です
 
 ## 物体の粒度についての方針
@@ -375,7 +377,7 @@ UI 側（`app/`）から Vision API を直接呼び出す必要はありませ�
 ### 完了
 
 - **画像 → 物体** — Cloud Vision による認識、`objectId` への正規化、重複枠の除去
-- **物体 → 資源（組成）** — 資源マスタ、対応表、資源パネル。ただし対応表（`objectToResources.js`）は 5 件。対象は家の中のモノに限ると決めた
+- **物体 → 資源（組成）** — 資源マスタ、対応表、資源パネル。ただし対応表（`objectToResources.js`）は 12 件。対象は家の中のモノに限ると決めた
 
 ### 次にやること
 
