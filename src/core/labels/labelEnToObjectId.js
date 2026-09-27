@@ -56,6 +56,9 @@ export const labelEnToObjectId = {
   mug: "cup",
   "coffee cup": "cup",
   teacup: "cup",
+  // Beaker も同じ理由で cup に寄せる。シェイカーなど円筒容器に付き、
+  // Cup と重なって返ることがある。objectId が無いと重複除去の対象にならない。
+  beaker: "cup",
   bottle: "bottle",
 
   // stationery / misc
