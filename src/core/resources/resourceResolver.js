@@ -8,7 +8,7 @@ import {
 import {
   resourceCategories,
   resourceTypes,
-  supplyRiskLabelsJa,
+  listSources,
 } from "./resourceTypes.js";
 
 /**
@@ -59,7 +59,7 @@ function amountRank(amount) {
  * 呼び出し側は null を「準備中」として扱ってください。
  *
  * 【返す配列の形】
- * 対応表の { resourceId, amount } に、資源マスタの表示名・分類・供給リスクを
+ * 対応表の { resourceId, amount } に、資源マスタの表示名・分類・リスト掲載を
  * 合成して返します。UI が2つの辞書を意識しなくて済むようにするためです。
  *
  * 並び順は量の多い順（major → minor → trace）です。
@@ -75,8 +75,9 @@ function amountRank(amount) {
  *   labelEn: string|null,
  *   category: string|null,
  *   categoryLabelJa: string|null,
- *   supplyRisk: string|null,
- *   supplyRiskLabelJa: string|null,
+ *   listed: boolean,
+ *   riskSource: string|null,
+ *   riskSourceLabelJa: string|null,
  * }>|null}
  */
 export function resolveResources(objectId) {
@@ -101,10 +102,10 @@ export function resolveResources(objectId) {
         labelEn: master?.labelEn ?? null,
         category,
         categoryLabelJa: category ? (resourceCategories[category]?.labelJa ?? null) : null,
-        supplyRisk: master?.supplyRisk ?? null,
-        // 未記入（null）のときはラベルも null。UI は値がある行だけバッジを出せばよい。
-        supplyRiskLabelJa: master?.supplyRisk
-          ? (supplyRiskLabelsJa[master.supplyRisk] ?? master.supplyRisk)
+        listed: master?.listed === true,
+        riskSource: master?.riskSource ?? null,
+        riskSourceLabelJa: master?.riskSource
+          ? (listSources[master.riskSource]?.labelJa ?? null)
           : null,
       };
     })
@@ -239,11 +240,33 @@ export function validateResourceData() {
     }
   }
 
-  // 資源マスタ側の分類が定義済みかどうか
+  // 資源マスタ側の分類と、供給リスクの対が定義どおりか
   for (const [resourceId, resource] of Object.entries(resourceTypes)) {
     if (!resourceCategories[resource.category]) {
       problems.push(
         `resourceTypes: "${resourceId}" の category "${resource.category}" は resourceCategories に存在しません`,
+      );
+    }
+
+    const listed = resource.listed;
+    const source = resource.riskSource ?? null;
+
+    if (typeof listed !== "boolean") {
+      problems.push(
+        `resourceTypes: "${resourceId}" の listed は true か false です`,
+      );
+      continue;
+    }
+
+    if (listed && !listSources[source]) {
+      problems.push(
+        `resourceTypes: "${resourceId}" は listed が true なので、riskSource は listSources の ID が必要です`,
+      );
+    }
+
+    if (!listed && source !== null) {
+      problems.push(
+        `resourceTypes: "${resourceId}" は listed が false なので、riskSource は null です`,
       );
     }
   }

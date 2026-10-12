@@ -19,7 +19,7 @@
  * 【重要】amount は「重量の多寡」だけを表し、「重要度」は表しません。
  * 「量は少ないが供給リスクが高い」資源（リチウム、レアアースなど）は
  * amount では trace になりますが、それは軽視ではありません。
- * 供給リスクは resourceTypes.js 側の supplyRisk が担当します。
+ * リスト掲載は resourceTypes.js 側の listed が担当します。
  *
  * この2軸分離が本設計の核心です。理由は resourceTypes.js の冒頭コメントに書いてありますが、
  * 要点は「リチウムの供給リスクはスマホでも車でも同じなので、物体ごとに判断する必要がない」
@@ -140,7 +140,7 @@ export const objectToResources = {
 
     // 【要注意】重量では1%未満なので trace ですが、これは軽視ではありません。
     // 電池の要であり、供給リスクの議論では主役です。
-    // その重要性は resourceTypes.js の supplyRisk が表現します。
+    // その掲載は resourceTypes.js の listed が表します。
     { resourceId: "lithium", amount: "trace" },
 
     // 基板の接点めっき。3TG（紛争鉱物）の一つ。
