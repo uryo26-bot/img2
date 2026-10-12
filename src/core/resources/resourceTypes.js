@@ -55,7 +55,9 @@
  * 非掲載は供給リスクが低いことと同義ではないためです。
  *
  *   listed: true かつ riskSource: "eu_crm_2023"
- *     EU 規則 2024/1252 附属書 II（2023年の重要原材料）。バッジは「EU重要原材料」。
+ *     欧州委員会の第5次リスト（2023年）。バッジは「EU重要原材料」。
+ *     https://single-market-economy.ec.europa.eu/sectors/raw-materials/areas-specific-interest/critical-raw-materials_en
+ *     同じ一覧は規則 2024/1252 附属書 II として法制化されている。
  *   listed: true かつ riskSource: "meti_metal_2024"
  *     経済安全保障推進法施行令第1条第10号の金属鉱産物（令和6年2月のウラン追加後）。
  *     バッジは「日本の重要鉱物」。
