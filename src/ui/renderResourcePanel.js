@@ -28,10 +28,9 @@ import { resolveResourceView } from "../core/resources/resourceResolver.js";
  *
  * 未選択のときはパネル自体を隠します。空の箱を残すと「壊れている」ように見えるためです。
  *
- * 【supplyRisk について】
- * いまは全資源が null なので、リスクのバッジは出ません。
- * resolveResources() がラベルを返すようにしてあるので、マスタを埋めた瞬間に
- * このファイルの分岐を増やさなくても表示されます。
+ * 【リスト掲載のバッジ】
+ * listed が true の資源だけ、行の右側にリストの短い名前を出します。
+ * 載っていない資源は無表示です。
  */
 
 /**
@@ -139,12 +138,12 @@ function renderMapped(panelEl, name, resources) {
       meta.appendChild(categoryEl);
     }
 
-    // null のときは出さない。空の「リスク：—」を置くと、未記入が欠陥に見えるため。
-    if (resource.supplyRisk && resource.supplyRiskLabelJa) {
-      const riskEl = document.createElement("span");
-      riskEl.className = `resourceRisk resourceRisk-${resource.supplyRisk}`;
-      riskEl.textContent = `供給リスク ${resource.supplyRiskLabelJa}`;
-      meta.appendChild(riskEl);
+    // リストに載っていない資源は出さない。空の「—」を置くと、未掲載が欠陥に見えるため。
+    if (resource.riskSourceLabelJa) {
+      const listElBadge = document.createElement("span");
+      listElBadge.className = "resourceListBadge";
+      listElBadge.textContent = resource.riskSourceLabelJa;
+      meta.appendChild(listElBadge);
     }
 
     if (meta.childNodes.length > 0) {
@@ -157,7 +156,7 @@ function renderMapped(panelEl, name, resources) {
   const note = document.createElement("p");
   note.className = "resourcePanelNote";
   note.textContent =
-    "並びは重さの多い順です。下の方にある微量の資源でも、供給の面では重要なものがあります。";
+    "並びは重さの多い順です。バッジの付いた資源は、EUまたは日本の公的リストに載っています。";
   panelEl.appendChild(note);
 }
 

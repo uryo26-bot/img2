@@ -29,7 +29,7 @@
  *
  * そこで2軸に分解しました。
  *   - 量（amount）      → objectToResources.js に置く（物体ごとに違うため）
- *   - 供給リスク（supplyRisk）→ このファイルに置く（物体に依存しないため）
+ *   - リスト掲載（listed）→ このファイルに置く（物体に依存しないため）
  *
  * リチウムの供給リスクは、スマホに入っていても車に入っていても同じです。
  * つまり物体ごとに判断する必要が最初からなかった、というのが分解の根拠です。
@@ -47,15 +47,40 @@
  * 「樹脂だが種類を特定できない」という明示的な意味です。混同しないでください。
  * 種類が分かるものは必ず具体的な樹脂 ID を使います。
  *
- * 【今は空欄にしているフィールド】
- * supplyRisk / riskSource / codes は欄だけ用意して null にしています。
- * 先に欄を作っておけば、後から値を埋めてもデータ構造の変更が発生しません。
- *   - supplyRisk: "high" | "medium" | "low" を想定。主観で決めず、
- *                 EU の Critical Raw Materials や経産省の重要鉱物リストなど
- *                 公的リストに載っているかを基準にする方針。
- *   - riskSource: 上記の根拠にしたリスト名（"eu_crm_2023" など）。
- *   - codes:      輸出入DB・価格DBと結合するための外部コード。
- *                 hs は輸出入統計の分類番号、lme はロンドン金属取引所の銘柄記号。
+ * 【リスト掲載の埋め方】
+ * listed は true / false だけです。高・中・低は置きません。
+ * 載っているリストの違いは強さではなく、riskSource の ID で表します。
+ * false は「供給リスクが低い」ではなく「下のリストには載っていない」です。
+ * EU の critical は供給リスクと経済的重要性の両方の閾値であり、
+ * 非掲載は供給リスクが低いことと同義ではないためです。
+ *
+ *   listed: true かつ riskSource: "eu_crm_2023"
+ *     EU 規則 2024/1252 附属書 II（2023年の重要原材料）。バッジは「EU重要原材料」。
+ *   listed: true かつ riskSource: "meti_metal_2024"
+ *     経済安全保障推進法施行令第1条第10号の金属鉱産物（令和6年2月のウラン追加後）。
+ *     バッジは「日本の重要鉱物」。
+ *   listed: false かつ riskSource: null
+ *     どちらにも載らない。樹脂・木材・ガラスなど、リストの対象外もここ。バッジは出さない。
+ *
+ * eu_crm_2023 になるもの:
+ *   aluminum（リスト名は bauxite/alumina/aluminium。経産省の金属鉱産物には無い）
+ *   copper（2023年評価の数値閾値は未達。戦略原材料としてリストに入っている）
+ *   lithium / cobalt / manganese / rare_earth（軽希土・重希土の両方）
+ *   platinum_group / tantalum / tungsten
+ *   graphite（リスト名は natural graphite）
+ *   silicon（リスト名は silicon metal）
+ *   nickel（リスト名は nickel — battery grade）
+ * 経産省の金属鉱産物にも同時に載るのは
+ *   lithium, cobalt, nickel, manganese, rare_earth, platinum_group,
+ *   tantalum, tungsten, graphite, silicon。
+ *   画面のバッジは1件だけにするため、EU リスト側の eu_crm_2023 を riskSource にする。
+ *
+ * meti_metal_2024 だけになるもの:
+ *   indium。2020年の EU リストにはあったが、2023年評価で供給リスクと
+ *   経済的重要性がともに閾値を下回り外れた。経産省の金属鉱産物には残っている。
+ *
+ * codes（hs / lme）は、この作業では埋めない。
+ *   hs は輸出入統計の分類番号、lme はロンドン金属取引所の銘柄記号。
  *
  * 【この resourceId が将来どこで使われるか】
  * resourceId は「並列DBの共通結合キー」として設計されています。
@@ -81,14 +106,16 @@ export const resourceCategories = {
 };
 
 /**
- * supplyRisk の日本語表示名。
- * 値そのものはまだ資源マスタ側が null なので画面には出ませんが、
- * ラベルを先に用意しておくと、埋めた瞬間に UI 側の分岐を増やさずに済みます。
+ * riskSource に入れるリスト ID と、資源パネルのバッジに出す短い名前。
+ * 正式名称は resourceTypes 冒頭のコメントにあります。
  */
-export const supplyRiskLabelsJa = {
-  high: "高",
-  medium: "中",
-  low: "低",
+export const listSources = {
+  eu_crm_2023: {
+    labelJa: "EU重要原材料",
+  },
+  meti_metal_2024: {
+    labelJa: "日本の重要鉱物",
+  },
 };
 
 export const resourceTypes = {
@@ -96,12 +123,13 @@ export const resourceTypes = {
   // 金属系（18）
   // ==========================================================
 
+  // リスト上の名は bauxite/alumina/aluminium。経産省の金属鉱産物には無い。
   aluminum: {
     labelJa: "アルミニウム",
     labelEn: "Aluminium",
     category: "metal",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
@@ -112,7 +140,7 @@ export const resourceTypes = {
     labelJa: "鉄鋼",
     labelEn: "Iron and steel",
     category: "metal",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -123,30 +151,31 @@ export const resourceTypes = {
     labelJa: "ステンレス鋼",
     labelEn: "Stainless steel",
     category: "metal",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
 
+  // 2023年評価では数値閾値は未達。戦略原材料として規則のリストに入っている。
   copper: {
     labelJa: "銅",
     labelEn: "Copper",
     category: "metal",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
   // リチウムイオン電池の正極材に使われます。
   // 重量比で見ると電池セルの数％程度しかありませんが、産出地が偏っており
   // 供給リスクの議論では主役になります。この「量は少ないが重要」を
-  // amount と supplyRisk の2軸に分けて表現するのが本設計の狙いです。
+  // amount と listed の2軸に分けて表現するのが本設計の狙いです。
   lithium: {
     labelJa: "リチウム",
     labelEn: "Lithium",
     category: "metal",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
@@ -156,17 +185,20 @@ export const resourceTypes = {
     labelJa: "コバルト",
     labelEn: "Cobalt",
     category: "metal",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
+  // EU リストの掲載名は nickel — battery grade。
+  // 経産省の金属鉱産物は「ニッケル」で、品位の限定は無い。
+  // この ID は元素としてのニッケルなので、EU リストの掲載に合わせる。
   nickel: {
     labelJa: "ニッケル",
     labelEn: "Nickel",
     category: "metal",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
@@ -175,7 +207,7 @@ export const resourceTypes = {
     labelJa: "スズ",
     labelEn: "Tin",
     category: "metal",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -184,7 +216,7 @@ export const resourceTypes = {
     labelJa: "亜鉛",
     labelEn: "Zinc",
     category: "metal",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -199,8 +231,8 @@ export const resourceTypes = {
     labelJa: "マンガン",
     labelEn: "Manganese",
     category: "metal",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
@@ -209,7 +241,7 @@ export const resourceTypes = {
     labelJa: "金",
     labelEn: "Gold",
     category: "metal",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -218,7 +250,7 @@ export const resourceTypes = {
     labelJa: "銀",
     labelEn: "Silver",
     category: "metal",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -227,7 +259,7 @@ export const resourceTypes = {
     labelJa: "鉛",
     labelEn: "Lead",
     category: "metal",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -240,19 +272,21 @@ export const resourceTypes = {
     labelJa: "レアアース",
     labelEn: "Rare earth elements",
     category: "metal",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
   // タッチパネルや液晶の「透明なのに電気を通す膜」（ITO = 酸化インジウムスズ）
   // に使われます。ディスプレイを持つ製品に特有の資源です。
+  // 2020年の EU リストにはあったが、2023年評価で供給リスクと経済的重要性が
+  // ともに閾値を下回り外れた。経産省の金属鉱産物には残っている。
   indium: {
     labelJa: "インジウム",
     labelEn: "Indium",
     category: "metal",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "meti_metal_2024",
     codes: { hs: null, lme: null },
   },
 
@@ -261,8 +295,8 @@ export const resourceTypes = {
     labelJa: "白金族金属",
     labelEn: "Platinum group metals",
     category: "metal",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
@@ -272,8 +306,8 @@ export const resourceTypes = {
     labelJa: "タンタル",
     labelEn: "Tantalum",
     category: "metal",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
@@ -288,8 +322,8 @@ export const resourceTypes = {
     labelJa: "タングステン",
     labelEn: "Tungsten",
     category: "metal",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
@@ -301,18 +335,20 @@ export const resourceTypes = {
     labelJa: "ガラス",
     labelEn: "Glass",
     category: "mineral",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
 
   // 半導体チップの基材。ケイ砂を精製して作ります。
+  // リスト上の名は silicon metal。経産省は「シリコン」。
+  // この ID はチップの基材を指すが、リストが名指ししている元素と同じなので掲載扱いにする。
   silicon: {
     labelJa: "シリコン",
     labelEn: "Silicon",
     category: "mineral",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
@@ -320,18 +356,19 @@ export const resourceTypes = {
     labelJa: "セラミック",
     labelEn: "Ceramic",
     category: "mineral",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
 
   // リチウムイオン電池の負極材。鉛筆の芯と同じ炭素材料です。
+  // リスト上の名は natural graphite。経産省は「グラファイト」。
   graphite: {
     labelJa: "黒鉛",
     labelEn: "Graphite",
     category: "mineral",
-    supplyRisk: null,
-    riskSource: null,
+    listed: true,
+    riskSource: "eu_crm_2023",
     codes: { hs: null, lme: null },
   },
 
@@ -349,7 +386,7 @@ export const resourceTypes = {
     labelJa: "塩（岩塩・海水塩）",
     labelEn: "Salt",
     category: "mineral",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -385,7 +422,7 @@ export const resourceTypes = {
     labelJa: "ポリエチレン",
     labelEn: "Polyethylene",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -396,7 +433,7 @@ export const resourceTypes = {
     labelJa: "ポリプロピレン",
     labelEn: "Polypropylene",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -409,7 +446,7 @@ export const resourceTypes = {
     labelJa: "ポリスチレン",
     labelEn: "Polystyrene",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -426,7 +463,7 @@ export const resourceTypes = {
     labelJa: "PET（ポリエステル）",
     labelEn: "PET / Polyester",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -441,7 +478,7 @@ export const resourceTypes = {
     labelJa: "塩化ビニル樹脂（PVC）",
     labelEn: "PVC",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -452,7 +489,7 @@ export const resourceTypes = {
     labelJa: "ABS樹脂",
     labelEn: "ABS resin",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -462,7 +499,7 @@ export const resourceTypes = {
     labelJa: "ポリカーボネート",
     labelEn: "Polycarbonate",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -477,7 +514,7 @@ export const resourceTypes = {
     labelJa: "アクリル樹脂（PMMA）",
     labelEn: "PMMA / Acrylic resin",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -492,7 +529,7 @@ export const resourceTypes = {
     labelJa: "ナイロン（ポリアミド）",
     labelEn: "Polyamide / Nylon",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -504,7 +541,7 @@ export const resourceTypes = {
     labelJa: "ポリウレタン",
     labelEn: "Polyurethane",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -516,7 +553,7 @@ export const resourceTypes = {
     labelJa: "ゴム",
     labelEn: "Rubber",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -529,7 +566,7 @@ export const resourceTypes = {
     labelJa: "樹脂（種類不明）",
     labelEn: "Plastic (unspecified)",
     category: "polymer",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -542,7 +579,7 @@ export const resourceTypes = {
     labelJa: "木材",
     labelEn: "Wood",
     category: "organic",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -551,7 +588,7 @@ export const resourceTypes = {
     labelJa: "紙",
     labelEn: "Paper",
     category: "organic",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -560,7 +597,7 @@ export const resourceTypes = {
     labelJa: "綿",
     labelEn: "Cotton",
     category: "organic",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
@@ -571,7 +608,7 @@ export const resourceTypes = {
     labelJa: "革",
     labelEn: "Leather",
     category: "organic",
-    supplyRisk: null,
+    listed: false,
     riskSource: null,
     codes: { hs: null, lme: null },
   },
