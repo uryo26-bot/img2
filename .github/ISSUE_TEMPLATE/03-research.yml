@@ -1,0 +1,39 @@
+name: "調査"
+description: "技術・データ・仕様などの調査を依頼します。"
+labels: ["Reserch"]
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 調査背景・目的
+      description: なぜ調査が必要なのかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: questions
+    attributes:
+      label: 調査項目
+      description: 明らかにしたいことを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: methods-sources
+    attributes:
+      label: 調査方法・情報源
+      description: 調査に利用する方法や情報源があれば記載してください。
+    validations:
+      required: false
+  - type: textarea
+    id: deliverables-completion-criteria
+    attributes:
+      label: 成果物・完了条件
+      description: 調査結果の残し方を記載してください。判断できなかったことや情報が不足していた点、その理由も記録してください。
+    validations:
+      required: true
+  - type: textarea
+    id: related-information
+    attributes:
+      label: 関連情報
+      description: 関連Issue、ドキュメント、参考URLなどがあれば記載してください。
+    validations:
+      required: false
