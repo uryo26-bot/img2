@@ -1,0 +1,39 @@
+name: "ドキュメント更新"
+description: "READMEや設計ドキュメントなどの作成・修正を提案します。"
+labels: ["docs"]
+body:
+  - type: textarea
+    id: target-document
+    attributes:
+      label: 対象ドキュメント
+      description: 変更するファイルやドキュメントを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: background
+    attributes:
+      label: 変更背景・目的
+      description: なぜ変更するのかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: changes
+    attributes:
+      label: 変更内容
+      description: 具体的に何を追加・修正するのかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: completion-criteria
+    attributes:
+      label: 完了条件
+      description: どのような状態になれば完了なのかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: related-information
+    attributes:
+      label: 関連情報
+      description: 関連Issueなどがあれば記載してください。
+    validations:
+      required: false

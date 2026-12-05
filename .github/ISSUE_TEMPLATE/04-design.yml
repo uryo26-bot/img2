@@ -1,0 +1,46 @@
+name: "設計"
+description: "仕様・データ構造・UI・アーキテクチャなどを設計します。"
+labels: ["Design"]
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 設計背景・目的
+      description: 何を設計する必要があるのかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: decisions
+    attributes:
+      label: 決定したいこと
+      description: 今回のIssueで決める対象を記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: considerations-options
+    attributes:
+      label: 検討事項・選択肢
+      description: 検討すべき内容や候補を記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: decision-criteria
+    attributes:
+      label: 決定条件
+      description: 何を基準に設計方針を決めるのかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: deliverables-completion-criteria
+    attributes:
+      label: 成果物・完了条件
+      description: 設計結果をどこに、どのような形で残すかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: related-information
+    attributes:
+      label: 関連情報
+      description: 関連Issue、ドキュメントなどがあれば記載してください。
+    validations:
+      required: false
