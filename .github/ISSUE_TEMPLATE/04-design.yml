@@ -1,4 +1,4 @@
-name: "設計"
+name: "設計タスク"
 description: "仕様・データ構造・UI・アーキテクチャなどを設計します。"
 labels: ["Design"]
 body:
