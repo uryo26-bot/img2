@@ -1,4 +1,4 @@
-name: "調査"
+name: "調査タスク"
 description: "技術・データ・仕様などの調査を依頼します。"
 labels: ["Reserch"]
 body:
