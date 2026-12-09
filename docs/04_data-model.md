@@ -2,567 +2,207 @@
 
 ## 1. この文書の目的
 
-この文書では、img2が現在扱っているデータ構造と、代表製品方式へ移行する際に想定するデータ構造を分けて説明する。
+この文書は、GitHub Issue #1「Product・Part・Resourceのデータ属性を設計する」で決定したMVPのデータモデルと運用ルールを定義する。
 
-特に、次の区別を明確にする。
+現在実装されているデータ構造と、これから実装するMVPモデルを区別する。以下のMVPモデルは設計上の確定事項であり、現行コードに実装済みであることを意味しない。
 
-- 現在実装されているデータ構造
-- MVPで導入を検討するObjectType、Product、Part、Resourceの概念
-- MVPで必要な単純なモデル
-- 将来の複数製品対応で検討する拡張モデル
-- 現行モデルを維持する設計作業と、実際にコードを移行する実装作業
+## 2. プロジェクトの前提と範囲
 
-概念上の将来モデルは確定仕様ではない。現行コードのデータ構造を確認できる事実と、未実装の設計案を混同しない。
+MVPでは、スマートフォンという`Object`カテゴリを、調査対象として選定した代表製品1機種に対応付ける。その代表製品を調査の基準として一般的な主要部品と各部品の資源・材料を整理し、出典や確認状況とともに表示する。
 
-プロダクト上の位置づけは [`01_product-overview.md`](./01_product-overview.md)、処理フローは [`03_application-flow.md`](./03_application-flow.md)、各ファイルの索引は [`05_module-reference.md`](./05_module-reference.md) を参照する。
+以下はMVPの対象外とする。
 
-## 2. 現在実装されているデータ構造
+- 完全なBOM（部品表）の再現
+- すべてのスマートフォンの機種差の網羅
+- 資源の採掘から製造・流通までの完全なサプライチェーンツリー
+- 重量・含有率などを用いた定量比較
+- 複数製品の比較・横断検索
 
-現在のコードは、フレームワークやデータベースではなく、JavaScriptのオブジェクトリテラルでデータを保持している。
+開発者はハードウェアや化学の専門家ではない。独自の技術的推測を事実として扱わず、信頼できる情報源に基づいて情報を整理する。
 
-### 2.1 現行データの全体像
+## 3. 現在実装されているデータ構造
 
-```mermaid
-flowchart LR
-    L["英語ラベル<br/>例: mobile phone"]
-    O["ObjectType / objectId<br/>例: smartphone"]
-    C["ObjectCategory<br/>electronics など"]
-    R["Resource / resourceId<br/>例: lithium"]
-    RT["Resourceマスタ<br/>表示名・分類・掲載情報"]
-    OR["objectToResources<br/>物体と資源の直接対応"]
-
-    L -->|"labelEnToObjectId"| O
-    O --> C
-    O --> OR
-    OR --> R
-    RT --> R
-```
-
-この構造の中心は、`objectId`から資源へ直接たどれる対応表である。
-
-現行データには次の辞書・マスタがある。
-
-| データ | 主な役割 | 主な定義ファイル |
-|---|---|---|
-| 英語ラベル対応表 | 英語ラベルを既存の`objectId`へ正規化 | [`labelEnToObjectId.js`](../src/core/labels/labelEnToObjectId.js) |
-| 物体カタログ | `objectId`、日本語名、英語名、カテゴリ | [`objectTypes.js`](../src/core/labels/objectTypes.js) |
-| 物体カテゴリ | 大分類と資源対応可否 | [`objectCategories.js`](../src/core/labels/objectCategories.js) |
-| 物体と資源の対応表 | `objectId`ごとの資源と量区分 | [`objectToResources.js`](../src/core/resources/objectToResources.js) |
-| 資源マスタ | 資源の表示名、分類、リスト掲載情報 | [`resourceTypes.js`](../src/core/resources/resourceTypes.js) |
-
-調査時点で、物体カタログは51件、資源マスタは39件、対応表は12件である。対応表が登録された物体は、スマートフォン、ヘッドホン、マウス、本、はさみ、タブレット、モニター、テレビ、キーボード、イヤホン、リモコン、ケーブルである。
-
-これらの件数は、コードの現状を示すスナップショットであり、将来の完成目標件数とは同一ではない。
-
-### 2.2 既存IDの意味
-
-既存のIDは、新しいデータモデルへ移行するときも無断で意味を変更しない。
-
-#### `objectId`
-
-`objectId`は、画像から得られる一般的な物体カテゴリを表す安定した識別子である。
-
-例として、英語ラベル`mobile phone`、`phone`、`cell phone`は、既存の辞書ではすべて`smartphone`へ正規化される。[`labelEnToObjectId.js`](../src/core/labels/labelEnToObjectId.js)
-
-`objectId`は、単一の具体的な製品を識別しない。たとえば、`smartphone`は特定機種ではなく、「スマートフォン」という物体カテゴリを表す。
-
-将来のObjectType概念は、基本的にこの既存`objectId`を維持する方向で対応付ける候補とする。
-
-#### `selectionId`
-
-`selectionId`は、分析ごとに生成される検出枠・一覧項目の一時的な選択IDである。[`cloudVisionDetector.js`](../src/core/detectors/cloudVisionDetector.js)
-
-`selectionId`には次の意味がない。
-
-- 物体の種類を表す安定IDではない。
-- 製品IDではない。
-- 部品IDではない。
-- 資源辞書の検索キーではない。
-
-複数のスマートフォンが画像内に検出された場合でも、検出枠ごとに異なる`selectionId`が付く。
-
-#### `resourceId`
-
-`resourceId`は、資源マスタを参照する安定した識別子である。
-
-例として、アルミニウムは`aluminum`、リチウムは`lithium`である。[`resourceTypes.js`](../src/core/resources/resourceTypes.js)
-
-既存の資源マスタは、表示名、分類、リスト掲載有無、リストの出典区分を保持する。表示は文字列ではなく、`resourceId`を介して辞書から解決する設計である。
-
-### 2.3 現行の検出結果
-
-検出結果は、概念上次の形でアプリ内に統一される。
-
-```ts
-{
-  selectionId: string,
-  objectId: string | null,
-  labelEn: string,
-  labelJa: string | null,
-  score: number,
-  bbox: [number, number, number, number]
-}
-```
-
-この型は設計ドキュメント上の説明であり、現在のソースにTypeScriptの型定義があることを意味しない。実装はJavaScriptであり、[`CloudVisionDetector.detect()`](../src/core/detectors/cloudVisionDetector.js)がオブジェクトを生成する。
-
-検出結果の座標`bbox`は、正規化座標ではなく、元画像の幅・高さに変換された`[x, y, width, height]`である。
-
-### 2.4 現行の物体と資源の直接関係
-
-現行の対応関係は次の通りである。
-
-```mermaid
-flowchart LR
-    O["objectId<br/>例: smartphone"]
-    OR["物体と資源の対応エントリ"]
-    R["resourceId<br/>例: aluminum"]
-    RM["資源マスタ"]
-
-    O --> OR
-    OR --> R
-    RM --> R
-```
-
-対応表のエントリは、概念上次の形を持つ。
-
-```js
-{
-  resourceId: "aluminum",
-  amount: "major"
-}
-```
-
-`amount`は、実測重量ではなく、重量の多寡を表す編集上の3段階である。[`objectToResources.js`](../src/core/resources/objectToResources.js)
-
-| 値 | 現行の意味 |
-|---|---|
-| `major` | 重量の主要部分を占める |
-| `minor` | 一定量が含まれる |
-| `trace` | ごく微量 |
-
-この量区分は、資源の重要度や供給リスクを表すものではない。供給リスク等に相当するリスト掲載情報は、`resourceTypes.js`側の`listed`と`riskSource`で扱う。
-
-[`resolveResources(objectId)`](../src/core/resources/resourceResolver.js)は、対応表と資源マスタを合成し、`amount`順に資源一覧を組み立てる。
-
-### 2.5 現行の表示状態
-
-資源パネルは、`resolveResourceView(objectId)`が次の4状態を返す設計になっている。[`resourceResolver.js`](../src/core/resources/resourceResolver.js)
-
-| 状態 | 現行の意味 |
-|---|---|
-| `mapped` | 対応表が存在し、資源一覧を表示できる |
-| `pending` | 対応表は未登録だが、対象カテゴリとして扱う |
-| `out_of_scope` | 人、動物、植物など資源対応の対象外 |
-| `unknown` | `objectId`がない、またはカテゴリを解決できない |
-
-この状態区別は、現行モデルでも将来のMVPモデルでも設計上の状態として再利用できる候補である。ただし、新しい情報が未確認か推定かを表すためには、別の確実性フィールドが必要になる。
-
-## 3. 今後のMVPで想定するデータ構造
-
-最初のMVPは、対象をスマートフォン1カテゴリ、代表製品1機種に限定する。[`01_product-overview.md`](./01_product-overview.md)
-
-MVPの基本構造は次の通りである。
-
-```mermaid
-flowchart LR
-    O["ObjectType / objectId<br/>スマートフォン"]
-    P["代表Product<br/>実在するスマートフォン1機種"]
-    PA["Part<br/>調査基準から整理した一般的な部品"]
-    R["Resource<br/>対応する資源・材質候補"]
-
-    O -->|"representativeProduct"| P
-    P -->|"調査基準として一般的なPart一覧を参照"| PA
-    PA -->|"調査対象としてResource候補を参照"| R
-```
-
-中心は次の単純な関係である。
+現行コードでは、JavaScriptオブジェクトで物体カテゴリ（`objectId`）と資源（`resourceId`）を直接対応付けている。
 
 ```text
-ObjectType
-└── representativeProductId → Product
-
-Product
-└── 一般的なPart一覧
-
-Part
-└── Resource・材料候補
+objectId → objectToResources の対応エントリ → resourceId → resourceTypes の資源マスタ
 ```
 
-現在のように`objectId`からResourceへ直接たどる構造は、将来の表示に利用されない可能性がある。構成を調査する際は、最初からProduct→Part→Resourceの階層で情報を整理する。
+対応エントリの`amount`は、物体全体についての定性的な量区分（`major` / `minor` / `trace`）であり、実測重量・含有率ではない。新しいモデルのPartやPartResourceにおける量として流用しない。
 
-### 3.1 MVPで導入を検討するエンティティ
+現行実装の詳細は、[objectToResources.js](../src/core/resources/objectToResources.js)、[resourceTypes.js](../src/core/resources/resourceTypes.js)、[resourceResolver.js](../src/core/resources/resourceResolver.js)を参照する。Product、Part、PartResourceおよび出典情報は現行コードには実装されていない。
 
-#### ObjectType
+既存IDの意味は次の通りであり、新モデルでも区別を維持する。
 
-ObjectTypeは、画像認識で識別する一般的な物体カテゴリである。
+- `objectId`はスマートフォンなどの物体カテゴリを識別し、特定の製品機種を識別しない。
+- `selectionId`は分析中の検出枠・一覧項目を識別する一時IDであり、ProductやPartのIDではない。
+- `resourceId`は現行の資源マスターを参照するIDであり、将来のResourceのIDとして整合性を保つ。
 
-現行では、概念上`objectTypes`および`objectId`が相当する。MVPではスマートフォン以外のObjectTypeを増やさない。
+現行Resolverの表示状態`mapped`、`pending`、`out_of_scope`、`unknown`は、現行の物体カテゴリ・資源対応に対する状態である。新モデルの`Part.resourceStatus`とは意味が異なり、同じ状態として流用しない。
 
-候補属性は次の通りである。
-
-| 属性候補 | 意味 |
-|---|---|
-| `objectTypeId`または既存の`objectId` | 物体カテゴリの安定ID |
-| `labelJa` | 日本語表示名 |
-| `labelEn` | 英語表示名 |
-| `representativeProductId` | 対応する代表製品候補 |
-
-`objectId`を廃止する必要はない。将来のObjectType概念と既存の`objectId`を対応付けるか、既存名を継続するかは実装時に決める。
-
-#### Product
-
-Productは、調査の基準となる代表的な実在製品である。
-
-最初のMVPでは、選定したスマートフォン1機種だけをProductとして登録する。画像認識結果は機種を特定したことを意味せず、あくまで代表製品へ対応付ける抽象化である。
-
-Productは厳密なBOMの所有者として扱わない。Productに紐づくPart一覧は、代表製品の分解資料や複数の資料を調査することで得られた一般的な部品構成の候補であり、完全な部品表であるとは限らない。
-
-属性候補は次の通りである。
-
-| 属性候補 | 意味 |
-|---|---|
-| `productId` | 製品の安定ID |
-| 製品名 | 利用者向けの正式名または通称 |
-| メーカー | 製造・販売主体 |
-| 型番または型式 | 特定機種を区別する識別情報 |
-| 世代・発売年 | 必要な場合の製品区別情報 |
-| 選定理由 | 代表製品として選んだ根拠 |
-| 調査状態 | 未着手、調査中、完了等 |
-
-寸法、重量、発売地域などを、全て必須属性として扱うかは未確定である。候補属性を無条件に確定データとして表示してはならない。
-
-#### Part
-
-Partは、その製品カテゴリに一般的に含まれる代表的な部品である。
-
-MVPでは、最初にディスプレイ、バッテリー、カメラ、基板など、調査可能な主要部品を登録するか、より細かな部品まで登録するかを決める必要がある。
-
-Partを登録する根拠には、次の区別を持たせる候補がある。
-
-- 代表製品の資料で実際に確認できた部品
-- 複数の資料から一般的な構成として確認できた部品
-- 一般的には使われるが、代表製品での使用は確認できていない部品
-
-いずれも、個別の状態・出典・確認方法は04で検討する候補であり、確定したフィールドではない。
-
-属性候補は次の通りである。
-
-| 属性候補 | 意味 |
-|---|---|
-| `partId` | 部品の識別ID |
-| 部品名 | 利用者向け表示名 |
-| 製品内の役割 | 例: 電源、表示、通信 |
-| 所属する製品内位置 | 必要な場合の位置・モジュール |
-| 調査状態 | 出典確認済み、推定、未確認等 |
-
-MVPでの基本案では、代表製品の調査資料を手掛かりに整理した一般的な部品をPartとして登録する。代表製品に固有の部品だけを登録対象にしたり、共通部品マスタを必須にしたりしない。
-
-#### Resource
-
-Resourceは、一般的なPartと対応付けられる資源・材質候補を表す。現行の`resourceId`と資源マスタを継承できるかを検討できる。
-
-利用者向けの便宜上、リチウムや銅、ガラスやプラスチックをまとめて「資源・材質」と総称してよい。ただし、これはデータモデル上の分類体系が確定したことを意味しない。
-
-実装前には少なくとも次の選択肢を比較する。
-
-- Resourceの`category`などで元素・資源と材料を区別する。
-- ResourceとMaterialを別概念として定義し、必要に応じて関連付ける。
-
-どちらを採用するかは未決定である。現段階で独自の分類体系を確定してはならない。
-
-現行の[`resourceTypes.js`](../src/core/resources/resourceTypes.js)には、資源表示名、分類、リスト掲載有無、リスト出典区分がある。新モデルでは、この基本情報を維持しつつ、量・確実性・出典は別の関係データとして扱う候補がある。
-
-将来の属性候補は次の通りである。
-
-| 属性候補 | 意味 |
-|---|---|
-| `resourceId` | 質材・資源の安定ID |
-| `labelJa` | 日本語表示名 |
-| `labelEn` | 英語表示名 |
-| `category` | 金属、鉱物、樹脂などの分類 |
-| `listed` | 現行リスト掲載の有無 |
-| `riskSource` | 掲載リストの識別子 |
-
-現行のリスク関連情報を、部品ごとに繰り返して持つ必要はない。資源マスタ側で定義し、Partとの対応と分離するのが基本である。
-
-### 3.2 MVPの基本関係
-
-MVPでは、概念上はProductを基準として一般的なPart一覧を扱う。保存形式として、関係データを製品のデータ内に直接ネストする案も、別の配列・ファイルで管理する案もあり、どちらを採用するかは未決定である。
-
-例として、設計案上は次の形が考えられる。
-
-```js
-{
-  productId: "representative_smartphone_1",
-  objectTypeId: "smartphone",
-  isRepresentative: true,
-  parts: [
-    {
-      partId: "display",
-      labelJa: "ディスプレイ",
-      resources: [
-        {
-          resourceId: "glass",
-          status: "verification_status_candidate",
-          evidenceId: "evidence_id_candidate"
-        }
-      ]
-    }
-  ]
-}
-```
-
-上記はオブジェクト形状の候補であり、確定した実装仕様ではない。特に、確実性や出典のフィールド名、状態名、ネストの構造は未決定である。
-
-基本方針は、次の通りである。
-
-1. Productが代表製品を識別する。
-2. ObjectTypeがProductを参照する。
-3. Productを基準として一般的なPart一覧を参照する。
-4. PartごとにResource・材料候補を参照する。
-5. 部品ごとの資源対応は、物体全体への直接対応とは分離する。
-
-## 4. ProductとObjectTypeの対応
-
-ObjectTypeと代表Productの対応は、画像認識で得られる一般的なカテゴリを調査対象の製品へ結び付ける。
-
-```mermaid
-flowchart LR
-    O["ObjectType<br/>smartphone"]
-    P["Product<br/>代表スマートフォン1機種"]
-
-    O -->|"1件の代表製品を参照"| P
-```
-
-MVPでは、この対応は次の制約を持つ。
-
-- 対象ObjectTypeはスマートフォンのみ。
-- 対応するProductは1機種のみ。
-- 複数機種や複数メーカーの列挙は行わない。
-- 画像が写っている実機種を特定したことにはしない。
-- 代表製品かどうかをデータ上明示する必要がある。
-
-`representativeProductId`のような属性をObjectType側に持つ案もあるが、名称やデータ形式は現時点で確定しない。設計案としては、スマートフォンの`objectId`から選定された代表Productへたどれる参照を持たせる。
-
-## 5. 部品と資源の関係
-
-部品と資源の関係は、製品全体の資源対応とは別にする。
-
-```mermaid
-flowchart LR
-    P["Part<br/>ディスプレイ"]
-    R["Resource<br/>glass"]
-    X["対応情報候補<br/>量・確実性・出典"]
-
-    P --> X
-    X --> R
-```
-
-対応情報には、将来次の属性候補を検討する。
-
-| 属性候補 | 意味 |
-|---|---|
-| `resourceId` | 対応する資源 |
-| `amount`または同等の属性 | 量を表現できる場合の区分 |
-| `certainty`または同等の属性 | 出典確認済み、推定、未確認等 |
-| `sourceIds`または同等の属性 | 根拠資料の参照 |
-| 調査日 | 情報を確認した時期 |
-
-現行の`amount`は物体全体での重量多寡を表す概念である。Partごとの重量や構成比とは意味が異なる可能性があるため、現行の値を部品ごとの資源対応の実測データとして流用しない。
-
-たとえば、バッテリーの中にリチウムが含まれるという主張と、バッテリーの正確なリチウム重量を特定した主張は別に扱う必要がある。
-
-## 6. MVPの基本関係と将来の複数製品対応
-
-最初のMVPは代表製品1機種だけを対象とするため、製品と部品を結ぶ独立したProductPartエンティティや中間テーブルを設けない。
-
-MVPでは次の単純な構造を基本とする。
+## 4. データ間の関係
 
 ```text
-ObjectType
-└── representativeProductId → Product
+Object 1 ── * Product
+                └── 1 ── * Part
+                              └── 1 ── * PartResource ── 1 Resource
 
-Product
-└── Part一覧
-
-Part
-└── Resource対応
+Source
+  ├── Part.citations
+  └── PartResource.citations
 ```
 
-ProductとPartの概念上の関係は存在するが、関係テーブルとして独立管理しない。Productを基準として一般的なPart一覧を参照し、各Partごとに対応するResource候補を参照する形を基本案とする。
+### ObjectとProduct
 
-保存形式として、Productデータ内にPart一覧をネストするか、別の配列・ファイルで管理するかは未決定である。「概念上の関係」と「実装上の保存形式」を混同しない。
+- 構造上は1対多とし、`Product.objectId`で`Object`と関連付ける。
+- `Product.isRepresentative`で代表製品を識別する。
+- MVPでは、1つの`Object`につき`isRepresentative: true`のProductを1つだけ運用する。
+- 将来、同じObjectに複数Productを登録できる構造を許容する。
 
-この方法は、厳密な部品表を再現するのではなく、一般的な部品構成と資源・材料を利用者へ伝えることを目的としている。したがって、Productに紐づくPart一覧を、選定した製品の完全なBOMであるかのように扱わない。
+### ProductとPart
 
-将来、複数製品を扱う場合でも、最初は製品ごとに代表的なPart一覧を持たせる方法で十分かを検討する。次の要求が具体的に生まれた場合に限り、共通Partマスタ、中間関係、比較機能などの必要性を再検討する。
+- 1対多とする。各`Part.productId`は所属するProductを参照する。
+- `Part`は製品固有のデータで、製品固有のIDを持つ。
+- 将来の製品間比較に備え、共通分類を示す`partType`を持つ。
+- MVPでは独立した`ProductPart`エンティティを作らない。選定理由や出典など、ProductとPartの関係に関する情報はPartに保持する。
 
-- 複数製品間で同じPart定義を再利用したい。
-- 製品ごとの部品構成を比較したい。
-- 製品ごとの数量、位置、形状などを製品固有の関係として管理したい。
-- 一般的な部品定義と製品固有の部品情報を分ける必要が生じた。
+### PartとResource
 
-これらが生じても、共通Partマスタや中間関係は必ず導入するとは限らない。具体的な要求に応じて、製品ごとのPart一覧を継続するか、構造を拡張するかを判断する。
+- `Part`から`PartResource`へ1対多とする。
+- `PartResource`には、具体的に特定できたResourceのみを登録する。`partId`と`resourceId`は必須で、`null`にしない。
+- 未特定の資源・材料はResourceとして登録せず、Partの`resourceStatus`と`resourceNote`で表現する。
+- `PartResource`には独自の`status`を設けない。
 
-ProductPartを将来の必須拡張としては扱わない。
+## 5. 属性仕様
 
-## 7. 確実性と調査状況
+### Product（代表製品）
 
-iFixitなどの分解ガイドは、部品構成や分解手順を示す資料になることがある。しかし、次の点を完全には保証しない。
-
-- 掲載されている部品一覧が完全なBOMであること
-- 各部品の正確な材質が公開されていること
-- 各資源の重量や構成比が確認できること
-- 資料内の部品名や形状が製品の全個体に共通であること
-
-そのため、部品や資源の主張には、調査状況と出典を区別する設計を検討する。
-
-候補となる状態は次の通りである。
-
-| 状態候補 | 意味 |
-|---|---|
-| `out_of_scope` | このMVPでは調査対象外 |
-| `not_started` | 調査対象にはなっているが調査していない |
-| `unconfirmed` | 調査を試みたが結論を得られない |
-| `estimated` | 確認資料を基礎に推定している |
-| `source_confirmed` | 指定した資料で主張を確認できた |
-
-また、状態とは別に、部品がどの根拠で候補になったかを区別する必要がある。候補となる区分は次の通りである。
-
-| 部品の確認区分候補 | 意味 |
-|---|---|
-| representative_source_confirmed | 代表製品の資料で実際に確認できた部品 |
-| general_source_confirmed | 複数資料から一般的な構成として確認できた部品 |
-| general_only_unconfirmed_on_representative | 一般的には使われるが、代表製品での使用は確認できていない部品 |
-
-これらの区分は確定したフィールド名や列挙値ではない。04で検討する候補であり、01では一般的な部品構成を厳密なBOMと混同しないための方針として扱う。
-
-状態名は確定案ではない。少なくとも、未着手、対象外、未確認、推定、出典確認済みを同じ`null`や同じ空配列で表さないことが原則である。
-
-出典管理は、次の粒度を候補とする。
-
-- 製品の選定根拠
-- 分解資料・部品構成の根拠
-- 部品ごとの材質根拠
-- 資源量・重量の根拠
-- 調査日
-
-出典の発行元、URL、資料名、確認日、ライセンス等を記録するかは、将来の実装時に決定する。現時点では、出典確認済みの主張だけが確定情報として扱われるべきである。
-
-## 8. Entity、Relation、Observation、Flowとの対応
-
-既存の設計思想では、データを次の4分類に分ける。[`README.md`](../README.md)
-
-| 分類 | 内容 | MVPでの扱い |
+| 属性 | 型 | 内容 |
 |---|---|---|
-| Entity | 対象の定義 | ObjectType、Product、Part、Resourceを検討 |
-| Relation | 対象間の対応関係 | ObjectTypeとProduct、ProductとPart、PartとResourceを検討 |
-| Observation | 対象・指標・期間・値・出典 | 将来の拡張候補。現時点では未実装 |
-| Flow | 一方から他方への移動・工程 | 将来のサプライチェーン拡張候補。現時点では未実装 |
+| `id` | string | 製品固有の不変ID |
+| `objectId` | string | 対応するObjectのID |
+| `name` | string | 製品名 |
+| `isRepresentative` | boolean | 代表製品かどうか。MVPでは`true`の製品を表示する |
+| `summary` | string | 製品の概要 |
+| `selectionReason` | string | 代表製品として選定した理由 |
 
-MVPでは、EntityとRelationを中心にする。
+この属性一覧にはメーカー名や型番の独立属性を定義していない。一方、プロダクト概要では製品識別情報としてメーカー・型番等を記録する方針があるため、これらをどの属性に記録するかは代表製品選定時に確認する。ここでは`name`や`summary`に含めることを前提としない。
 
-たとえば、スマートフォンにアルミニウムが含まれるという主張はRelationとして扱える。一方、アルミニウム25gであるという主張は、対象、指標、単位、期間、出典を持つObservationとして扱うべきである。
+### Part（主要部品）
 
-アルミニウムがボーキサイトから精錬され、部品工場を経て製品に組み込まれたという主張はFlowとして扱う。
+| 属性 | 型 | 内容 |
+|---|---|---|
+| `id` | string | 製品固有の部品ID |
+| `productId` | string | 所属するProductのID |
+| `name` | string | 出典の表記に準拠した部品名 |
+| `partType` | string | 部品の共通分類。スネークケース |
+| `role` | string | 部品の機能・役割 |
+| `selectionGates` | string[] | 主要部品の選定に該当した観点 |
+| `selectionReason` | string | 主要部品として選定した理由 |
+| `citations` | Citation[] | 部品の存在と基本仕様を裏付ける根拠 |
+| `resourceStatus` | string | 資源・材料の調査状況 |
+| `resourceNote` | string | 部品全体の資源・材料調査に関する未確認事項や補足 |
+| `resources` | PartResource[] | 関連するPartResourceの配列。RDBでは`partId`で結合する |
 
-現行の`objectToResources.js`では、物体と資源の対応に量区分を直接持たせるが、新しいMVPではこの量区分を、物体全体の実重量ではなく調査上の区分として扱うか、より細かなモデルへ置き換えるかを検討する。実測データと推定区分を混同しない。
+`selectionGates`で使用する値は次の通り。
 
-## 9. 現行モデルからMVPモデルへの移行方針
+| 値 | 判断内容 |
+|---|---|
+| `functional_necessity` | 製品の基本機能を成立させるうえで重要か |
+| `physical_cost_importance` | 製品の物理的構成やコストにおいて重要か |
+| `supply_chain_characteristic` | 特定の資源・材料や調達・製造工程との関係に特徴があるか |
 
-移行作業は、次の二段階に分ける。
+数値による機械的な採用基準や部品数の上限は設けない。各Partに該当する選定観点と選定理由を記録する。メーカー公式資料や分解レポートの見出しを基本的な調査単位とし、見出しが実際の部品でない場合や、部品を分割・統合する場合は、その判断理由を記録する。
 
-### 9.1 データ構造を設計する段階
+Partとして登録する時点で、その部品の存在は確認済みであることを前提とし、独立した存在確認ステータスは設けない。
 
-この段階では、次を決める。
+### PartResource（部品と特定済み資源の関係）
 
-- 対象の代表スマートフォン製品
-- Partの粒度
-- PartとResourceをどの形式で保存するか
-- 出典と確実性をどの粒度で記録するか
-- 現行の直接対応データをどの範囲で置き換えるか
+| 属性 | 型 | 内容 |
+|---|---|---|
+| `partId` | string | 所属するPartのID。必須の親参照 |
+| `resourceId` | string | 対応するResourceのID。必須 |
+| `citations` | Citation[] | 当該部品と資源・材料の関係を裏付ける根拠 |
+| `note` | string | 特定した資源・材料と部品との関係に関する補足説明 |
 
-設計段階では、ソースコードを変更しなくてもよい。
+### Resource（資源・材料マスター）
 
-### 9.2 コードを移行する段階
+| 属性 | 型 | 内容 |
+|---|---|---|
+| `id` | string | 資源・材料固有ID |
+| `name` | string | 名称 |
+| `category` | string | 分類。分類体系はIssue #2で決定する |
+| `description` | string | 説明 |
 
-移行段階では、次の候補作業を行う。
+### Source（出典マスター）
 
-1. 代表Productデータを追加する。
-2. `objectId`から代表Productへ解決する処理を追加する。
-3. ProductとPartの対応データを追加する。
-4. PartとResourceの対応データを追加する。
-5. 資源パネルを、Product→Part→Resourceへ表示できる形へ変更する。
-6. 現行の`objectToResources.js`との併存または置換方針を適用する。
-7. データ検証、表示確認、テストを追加する。
+| 属性 | 型 | 内容 |
+|---|---|---|
+| `id` | string | 出典固有ID |
+| `title` | string | 資料名 |
+| `publisher` | string | 発行元・提供元 |
+| `sourceType` | string | 資料の種類 |
+| `url` | string | 資料URL |
 
-移行方式は次の候補がある。
+`sourceType`の値は`manufacturer_official`、`teardown_report`、`technical_documentation`、`other`とする。これは資料の種類であり、資料の信頼性を保証する値ではない。
 
-| 方針 | 内容 | 利点 | 検討事項 |
-|---|---|---|---|
-| 現行モデルを維持し併存 | 新モデルを追加し、スマートフォンだけ新UIへ切り替える | 現行機能への影響を抑えられる | データの二重管理になる |
-| 段階的置換 | 対象のスマートフォンだけ現行対応から新モデルへ置換する | 移行範囲を限定できる | ResolverとUIの分岐が必要 |
-| 全体置換 | 全ObjectTypeを対象外として扱い、新モデルへ一本化する | 将来の構造が単純になる | 他カテゴリの対応表が失われる |
+### Citation（埋め込み参照）
 
-どの方式を採用するかは、現時点では未決定である。スマートフォン以外の物体カテゴリの既存機能を維持する必要があるかを確認してから決める。
+Citationは独立したマスターデータではなく、出典と根拠の対応を記録する埋め込みオブジェクトとする。1つの主張に複数のCitationを関連付けられる。
 
-### 9.3 移行時に維持するべき契約
+| 属性 | 型 | 内容 |
+|---|---|---|
+| `sourceId` | string | 参照するSourceのID |
+| `detailNote` | string | ページ・節・手順などの該当箇所と、その出典が裏付ける内容 |
 
-移行時も、既存の意味を維持する。
+## 6. 資源・材料の調査状況と整合性
 
-- `selectionId`は製品や資源の識別子に変更しない。
-- `objectId`は物体カテゴリの安定IDとして維持する。
-- `resourceId`は資源マスタの識別子として維持する。
-- `objectTypes`は、新しいProductに無理に部品や重量を持たせない。
-- 現行の`amount`と新しい部品ごとの量を混同しない。
+`Part.resourceStatus`は次の3値とし、`resources`配列の件数と整合させる。
 
-将来的に`objectId`がObjectTypeへ改名されても、既存の参照や辞書の互換性を移行計画として個別に管理する。
+| `resourceStatus` | `resources` | 意味 | UI表示例 |
+|---|---:|---|---|
+| `unsearched` | 0件 | まだ調査していない | 未調査 |
+| `evidence_not_found` | 0件 | 調査したが、公開情報から資源・材料を特定できなかった | 公開情報から確認できず |
+| `verified` | 1件以上 | 信頼できる出典から1つ以上の資源・材料を確認した | 資源・材料を確認済み |
 
-## 10. 推奨するデータ追加単位
+- `evidence_not_found`は、資源・材料が存在しないという意味ではない。
+- `verified`は、すべての資源・材料を網羅したことを意味しない。
+- 一覧の網羅性を示すboolean属性は設けない。アプリ全体で「完全なBOMではない」ことを明記し、個々の未確認事項は`resourceNote`で補足する。
+- 作業の進捗はGitHub Issues等で管理し、公開向けの調査状況と分離する。
 
-調査を二重に行わないため、次の順序でデータを整備する。
+### `resourceNote`と`PartResource.note`
 
-1. **Productを登録する**
-   - 代表スマートフォンを1機種選定する。
-   - 製品名、メーカー、型番、選定理由を記録する。
+| 属性 | 記録する内容 | 例 |
+|---|---|---|
+| `Part.resourceNote` | 部品全体の資源・材料調査に関する未確認事項や補足 | 一部の材料（電解液等）は公開情報から確認できていない |
+| `PartResource.note` | 特定した資源・材料と部品との関係に関する補足 | メーカーが当該部品への再生材使用を公表している |
 
-2. **ObjectTypeとProductを対応付ける**
-   - `smartphone`から代表Productへたどれる参照を作る。
+メーカー公式資料であっても、すべての技術的主張を自動的に裏付けるわけではない。各Citationの`detailNote`に、該当箇所と具体的に裏付けられる主張を記録する。
 
-3. **Partを調査・登録する**
-   - 分解資料を参照し、主要部品を整理する。
-   - 部品の存在根拠と調査状態を記録する。
+## 7. 部品の選定と定量情報
 
-4. **PartとResourceを対応付ける**
-   - 各一般的な部品に対応する資源・材質を調査する。
-   - 材質が確認できない場合は推定または未確認として記録する。
+主要部品は`functional_necessity`、`physical_cost_importance`、`supply_chain_characteristic`の選定ゲートで検討し、該当するゲートと理由を記録する。数値による一律の採用基準や部品数上限は設けない。
 
-5. **出典と確実性を結び付ける**
-   - 部品構成と資源対応の根拠を分けて記録する。
+MVPでは重量や含有率による定量比較を行わず、定性的な関連性を記録する。メーカー公表のリサイクル材割合などは、必要に応じて出典とともに`PartResource.note`へ補足する。
 
-6. **表示と検証を行う**
-   - 製品→部品→資源の表示と、参照切れ・重複・未確認の扱いを検証する。
+## 8. ID・保存形式・Issue分担
 
-この順序により、物体全体の資源表を先に作ってから部品へ分解する二重調査を避ける。
+IDは英語のスラッグ形式またはスネークケースを基本とし、既存のObject IDとResource IDとの整合性を保つ。例として、Object `smartphone`、Product `iphone-17`、Part `iphone-17-battery`、Resource `lithium`がある。これらの製品・部品IDは形式例であり、代表製品の選定を確定するものではない。
 
-## 11. 未確認事項
+MVPの保存形式は静的JSONまたはTypeScriptオブジェクトを暫定候補とする。具体的なDB（MySQL等）のテーブル設計、保存形式と現行データの移行方法はIssue #8で決定する。
 
-次の項目は、現時点で確定していない。
+関連Issueの分担は次の通り。
 
-- 代表スマートフォン製品の具体的な機種
-- Productエンティティの保存形式
-- ObjectTypeとProductの対応フィールド名
-- MVPで登録するPartの粒度と件数
-- ProductにPart一覧を直接持たせるか、別関係として保存するか
-- PartごとのResource対応をネストデータで持つか、独立した関係として持つか
-- 複数製品対応で共通化や比較が必要になる具体的な要件
-- 確認区分をどのフィールドで管理するか
-- 共通Partマスタを将来導入するか
-- 材質・重量・構成比をどの粒度で記録するか
-- 確実性をどう表現するか
-- 出典をどの粒度まで記録するか
-- 現行の`objectToResources.js`を維持・併存・置換するか
-- データをJavaScriptオブジェクト、JSON、またはDBで管理するか
+- **Issue #2**：ResourceとMaterialの分類方針
+- **Issue #3・#4**：代表製品の候補調査と選定
+- **Issue #5〜#7**：情報源、調査範囲、記録方法の詳細運用。着手時に整理・統合を判断する
+- **Issue #8**：保存形式、DB（MySQL）、移行方針
 
-これらは推測で確定せず、判断後にモジュール・開発手順・ロードマップへ反映する。
+## 9. MVPの完成範囲
+
+1. 1つのスマートフォンカテゴリを代表製品1機種に対応させる。
+2. 代表製品の主要部品と選定理由を表示する。
+3. 各部品に関連する資源・材料と出典を表示する。
+4. `resourceStatus`と`resourceNote`を表示し、完全なBOMではないことを利用者に明示する。
+
+代表製品の具体的な機種、ResourceとMaterialの分類、保存・移行方式は、それぞれ担当する別Issueで決定する。

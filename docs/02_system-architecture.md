@@ -305,67 +305,71 @@ APIキー自体をフロントエンドのソースやドキュメントへ埋�
 
 リセット時にはObject URLを取り消し、検出結果と選択状態をクリアする。
 
-## 10. 現在の代表製品モデル導入に伴う変更候補
+## 10. MVPの代表製品モデル
 
-MVPでは、スマートフォン1カテゴリの代表製品1機種について、次のデータ階層を導入する設計案がある。
+MVPでは、スマートフォン1カテゴリの代表製品1機種について、次のデータ階層を導入する。属性と運用ルールの確定仕様は[`04_data-model.md`](./04_data-model.md)を参照する。
 
 ```mermaid
 flowchart LR
     O["ObjectType / objectId"]
     P["代表Product"]
-    PA["Part一覧"]
-    R["Resource・材料"]
+    PA["製品固有のPart"]
+    PR["PartResource"]
+    R["Resource"]
+    S["Source"]
 
-    O -->|"representativeProduct"| P
-    P -->|"調査基準として一般的なPart一覧を参照"| PA
-    PA --> R
+    O -->|"Product.objectId"| P
+    P -->|"1対多 / Part.productId"| PA
+    PA -->|"1対多"| PR
+    PR -->|"resourceId"| R
+    S -->|"Citation"| PA
+    S -->|"Citation"| PR
 ```
 
-これは[`04_data-model.md`](./04_data-model.md)で定義する設計案であり、現行コードの実装済み構造ではない。
+このモデルは設計上の確定事項であり、現行コードに実装済みの構造ではない。MVPではPartを製品固有のデータとし、共通分類に`partType`を使う。独立した`ProductPart`は設けない。Partの資源・材料調査状況は`resourceStatus`で管理し、特定できた資源・材料のみを`PartResource`として登録する。
 
 ### 10.1 データモジュールの追加候補
 
-将来の実装では、次の役割が必要になる可能性がある。
+実装では、次の役割が必要になる。
 
-- ObjectTypeから代表Productへ解決するモジュール
-- 代表Productと一般的なPart一覧を保持するデータ
-- PartとResource・材料の対応を保持するデータ
-- 調査根拠と確実性を保持するモデル
+- ObjectTypeから代表Productへ解決する処理
+- Productと製品固有Partを保持するデータ
+- PartとResourceの関係（PartResource）を保持するデータ
+- SourceとCitationによる出典・根拠箇所を保持するデータ
+- `resourceStatus`と`resourceNote`を保持するデータ
 - Product→Part→Resourceへ表示するリゾルバ
 - 製品・部品・資源パネル用のUI
 
-ファイル名やクラス名は、現時点では確定しない。
+具体的なファイル名やクラス名は実装時に決定する。
 
 ### 10.2 既存リゾルバとの関係
 
 現行の[`resourceResolver.js`](../src/core/resources/resourceResolver.js)は、`objectId`を受けて`objectToResources.js`と`resourceTypes.js`を解決する。
 
-MVPモデルでは、このリゾルバに次の責務を段階的に追加できる候補がある。
+MVPモデルでは、このリゾルバに次の責務を追加する候補がある。
 
 - `objectId`を代表Productへ解決する。
-- 代表Productの一般的なPart一覧を取得する。
-- 各Partに対応するResource・材料を取得する。
+- 代表Productの製品固有Part一覧を取得する。
+- 各Partの`resourceStatus`とPartResource・Resourceを取得する。
+- PartおよびPartResourceのCitationをSourceへ解決する。
 - UIが辞書や中間関係を直接importしなくても、表示用データを受け取れる。
 
 ただし、現行の直接対応を維持するか、新モデルへ置き換えるかは未決定である。
 
 ### 10.3 ストレージ選択
 
-MVPでは、現行のJavaScriptオブジェクトリテラルを維持できる。
-
-将来的な選択肢は次の通りである。
+MVPでは静的JSONまたはTypeScriptオブジェクトを暫定候補とする。具体的な保存形式、DB、現行データからの移行方法はIssue #8で決定する。
 
 | 保存方式 | 現在の状態 | 主な利点 | 主な検討事項 |
 |---|---|---|---|
-| JavaScript/JSON静的データ | 候補 | 少量データで簡潔 | 編集・検証・更新手順 |
-| 別途ファイルベースデータ | 未採用 | ドメイン構造を分離できる | ビルド連携と検証 |
-| データベース | 未実装 | 更新・検索・関連管理 | サーバー、認証、運用コスト |
+| 静的JSONまたはTypeScriptオブジェクト | MVPの暫定候補 | 少量データで簡潔 | Issue #8で保存形式・検証・更新手順を決定 |
+| データベース（MySQL等） | 将来候補 | 関連データの永続化・検索 | Issue #8でスキーマ、サーバー、運用を検討 |
 
 データ保存方式の変更は、画像認識APIの構成とは別に判断する。
 
 ## 11. 将来のシステム拡張境界
 
-将来、複数製品や複数カテゴリを扱う場合でも、製品ごとの代表的なPart一覧を基本案とする。共通Partマスタや中間関係は、具体的な再利用・比較要件が生じた場合に再検討する。
+将来、複数製品や複数カテゴリを扱う場合も、MVPではPartを製品固有データとし、`partType`で共通分類を示す。共通Partマスタや中間関係は、具体的な再利用・比較要件が生じた場合に再検討する。
 
 次の機能は現在のアーキテクチャに含まれない。
 
@@ -382,7 +386,7 @@ MVPでは、現行のJavaScriptオブジェクトリテラルを維持できる�
 - 本番デプロイ先
 - 本番環境でのAPIキー管理方法
 - `.env.example`をリポジトリへ追加するか
-- 代表製品・Part・Resourceデータの保存形式
+- Issue #8で決めるProduct・Part・Resourceデータの保存形式とDB移行
 - 現行の直接対応と新MVPモデルの併存または置換
 - 画像認識エンジンをCloud Vision以外へ差し替えるか
 - 自動テスト環境をどこまで導入するか
